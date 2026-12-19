@@ -3,133 +3,188 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sitewright — turn any landing page into code in your stack</title>
-    <meta name="description" content="An AI agent skill that captures a public page while scrolling and rebuilds it as clean Next.js, React, Vue or SvelteKit code, animations included." />
+    <title>sitewright — show your agent a page, get it back as code</title>
+    <meta name="description" content="An AI agent skill that captures a public page while scrolling and rebuilds it as clean Next.js, React, Vue or SvelteKit code, animations included, then checks the result pixel by pixel." />
     <meta property="og:title" content="sitewright" />
-    <meta property="og:description" content="Point your AI agent at a landing page. Get it back as clean code in your stack." />
-    <meta name="theme-color" content="#F5F1EA" />
+    <meta property="og:description" content="Show your agent a page. Get it back as real code in your stack." />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet" />
+    <script>
+      // Apply a saved theme before first paint, so the page never flashes the wrong one.
+      try {
+        const t = localStorage.getItem('sw-theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+
     <header class="nav">
       <div class="container nav__inner">
-        <a class="nav__brand" href="#top" aria-label="sitewright home">
-          <img src="/mark.svg" alt="" width="32" height="32" />
-          <span>site<em>wright</em></span>
-        </a>
-        <nav aria-label="Main">
-          <ul class="nav__links">
-            <li><a href="#how">How it works</a></li>
-            <li><a href="#motion">Motion</a></li>
-            <li><a href="#targets">Targets</a></li>
-            <li><a href="#scope">Scope</a></li>
-            <li><a href="#install">Install</a></li>
-          </ul>
-        </nav>
-        <a class="btn btn--ink btn--sm" href="https://github.com/Ferhatmedtahar/sitewright">GitHub</a>
+        <div class="nav__left">
+          <a class="brand" href="#top" aria-label="sitewright home">
+            <svg class="brand__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
+            <span class="brand__word">sitewright</span>
+          </a>
+          <nav aria-label="Main">
+            <ul class="nav__links">
+              <li><a href="#how">How it works</a></li>
+              <li><a href="#showcase">Showcase</a></li>
+              <li><a href="#targets">Targets</a></li>
+              <li><a href="#install">Install</a></li>
+            </ul>
+          </nav>
+        </div>
+        <div class="nav__right">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme">
+            <svg class="icon-btn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>
+            <svg class="icon-btn__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+          </button>
+          <span class="nav__divider" aria-hidden="true"></span>
+          <a class="nav__text" href="https://github.com/Ferhatmedtahar/sitewright">GitHub</a>
+          <a class="btn btn--ink btn--sm nav__cta" href="#install">Install</a>
+        </div>
       </div>
     </header>
 
     <main id="main">
+      <!-- Hero -->
       <section class="hero" id="top">
         <div class="container hero__inner">
-          <p class="eyebrow" data-reveal>An agent skill for landing pages</p>
-          <h1 class="hero__title" data-reveal>Point your AI at a landing page.<br /><span>Get it back as code in your stack.</span></h1>
+          <h1 class="hero__title" data-reveal>
+            Show your agent
+            <span class="chip chip--ink" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="4" y="6" width="26" height="22" rx="6" class="s" /><path d="M4 13h26" class="s" /><path d="M19 18l16 6.4-7 2.6-2.6 7Z" class="f" /></svg></span>
+            a&nbsp;page. Get it back
+            <span class="chip chip--soft" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M15 10c-4 0-4 2.5-4 5s-.5 4-3 5c2.5 1 3 2.5 3 5s0 5 4 5M25 10c4 0 4 2.5 4 5s.5 4 3 5c-2.5 1-3 2.5-3 5s0 5-4 5" class="s" /></svg></span>
+            as real code
+            <span class="chip chip--line" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M11 21l6 6 12-14" class="s" /></svg></span>
+          </h1>
           <p class="hero__lead" data-reveal>
-            sitewright opens the page in a real browser, scrolls it like a visitor so every lazy section, reveal and video fires, and hands your agent the evidence: layout, copy, CSS, fonts, media and scroll animations. Then it plans, scaffolds and verifies a clean rebuild in Next.js, React, Vue or SvelteKit.
+            An agent skill that scrolls a landing page like a visitor, saves what the browser saw, and rebuilds it in Next.js, React, Vue or SvelteKit. Then it checks the rebuild against the original, pixel by pixel.
           </p>
           <div class="hero__actions" data-reveal>
-            <a class="btn btn--clay" href="https://github.com/Ferhatmedtahar/sitewright">View on GitHub</a>
-            <a class="btn btn--ghost" href="#install">Install the skill</a>
+            <a class="btn btn--ink" href="#install">Install the skill</a>
+            <a class="btn btn--soft" href="https://github.com/Ferhatmedtahar/sitewright">View on GitHub <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" /></svg></a>
           </div>
-          <figure class="terminal" data-reveal aria-label="Example prompt and the steps the agent runs">
-            <div class="terminal__bar"><span></span><span></span><span></span><p>claude</p></div>
-            <pre><code><span class="t-you">&gt; Use sitewright on https://my-studio.example (it's ours). Rebuild the home
+        </div>
+
+        <div class="container">
+          <figure class="stage" data-reveal aria-label="Example prompt and the steps the agent runs">
+            <div class="stage__window">
+              <div class="stage__bar">
+                <span class="stage__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <p>agent session</p>
+                <span class="badge">Illustrative</span>
+              </div>
+              <pre class="stage__code"><code><span class="t-you">&gt; Use sitewright on https://my-studio.example (it's ours). Rebuild the home
   page and /pricing in my Next.js app. Keep the fade-up on scroll and the hero video.</span>
 
-<span class="t-step">capture</span>   scrolled 2 pages · 41 frames · 3 reveal patterns · hero.mp4 saved
-<span class="t-step">inventory</span> stack: Next.js App Router + Tailwind · tokens · fonts · motion
-<span class="t-step">plan</span>      ARCHITECTURE.md · routes → screens → sections · modules · features
-<span class="t-step">scaffold</span>  app/ · Next.js 16 · TypeScript · tests · architecture lint
-<span class="t-step">rebuild</span>   HeroSection · PricingSection · Reveal(from, to) with captured timings
-<span class="t-step">verify</span>    build · scroll · 390/768/1440 screenshots · pixel diff <b>1.2%</b></code></pre>
-            <figcaption>Illustrative session</figcaption>
+<span class="t-step">capture</span>    scrolled 2 pages · 41 frames · 3 reveal patterns · hero.mp4 saved
+<span class="t-step">inventory</span>  stack: Next.js App Router + Tailwind · tokens · fonts · motion
+<span class="t-step">plan</span>       ARCHITECTURE.md · routes → screens → sections · modules · features
+<span class="t-step">scaffold</span>   app/ · Next.js 16 · TypeScript · tests · architecture lint
+<span class="t-step">rebuild</span>    HeroSection · PricingSection · Reveal(from, to) with captured timings
+<span class="t-step">verify</span>     build · scroll · 390 / 768 / 1440 screenshots · pixel diff report</code></pre>
+            </div>
           </figure>
         </div>
       </section>
 
+      <!-- Stacks -->
       <section class="stacks" aria-label="Sources it reads">
+        <p class="stacks__label">Reads pages built with</p>
         <div class="marquee" aria-hidden="true">
           <div class="marquee__track">
-            <span>Next.js</span><span>Nuxt</span><span>React</span><span>Vite</span><span>Vue</span><span>SvelteKit</span><span>Astro</span><span>Webflow</span><span>Framer</span><span>WordPress</span><span>GSAP</span><span>Lenis</span><span>Swiper</span><span>Lottie</span><span>Tailwind</span>
+            <span>Next.js</span><span>Nuxt</span><span>React</span><span>Vite</span><span>Vue</span><span>SvelteKit</span><span>Astro</span><span>Webflow</span><span>Framer</span><span>WordPress</span><span>GSAP</span><span>Lenis</span><span>Swiper</span><span>Lottie</span><span>three.js</span><span>Tailwind</span>
           </div>
         </div>
-        <p class="sr-only">Reads pages built with Next.js, Nuxt, React, Vite, Vue, SvelteKit, Astro, Webflow, Framer and WordPress, including GSAP, Lenis, Swiper, Lottie and Tailwind.</p>
+        <p class="sr-only">Next.js, Nuxt, React, Vite, Vue, SvelteKit, Astro, Webflow, Framer and WordPress, including GSAP, Lenis, Swiper, Lottie, three.js and Tailwind.</p>
       </section>
 
+      <!-- Why -->
       <section class="section" id="why">
         <div class="container split">
-          <div data-reveal>
-            <p class="eyebrow">Why</p>
-            <h2>Words lose the spacing. Screenshots lose the motion.</h2>
-          </div>
+          <h2 data-reveal>Words lose the spacing. Screenshots lose the motion.</h2>
           <div class="split__body" data-reveal>
-            <p>When you ask an AI to "make it look like that site", it guesses. Padding, font sizes, easing curves, the moment a card fades in, the video that loops behind the hero: none of that survives a description or a static image.</p>
-            <p>sitewright captures what the browser actually received and how it behaved, so the agent rebuilds from facts. It costs more tokens than a screenshot; you can scope it to one section when you only need one.</p>
+            <p>Ask an AI to "make it look like that site" and it guesses. Padding, font sizes, easing curves, the moment a card fades in, the video looping behind the hero: none of that survives a description or a still image.</p>
+            <p>sitewright captures what the browser actually received and how the page behaved, so the agent rebuilds from facts. It costs more tokens than a screenshot, so you can scope it to the one section you need.</p>
           </div>
         </div>
       </section>
 
-      <section class="section section--paper2" id="how">
+      <!-- How -->
+      <section class="section section--tight" id="how">
         <div class="container">
-          <p class="eyebrow" data-reveal>How it works</p>
-          <h2 data-reveal>Capture, plan, rebuild, verify.</h2>
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>How it works</p>
+            <h2 data-reveal>Capture, plan, rebuild, verify.</h2>
+          </div>
           <ol class="steps">
             <li class="card" data-reveal>
-              <span class="steps__n">1</span>
+              <span class="card__n">01</span>
               <h3>Capture while scrolling</h3>
-              <p>Headless Chromium with probes on IntersectionObserver, MutationObserver, <code>element.animate</code> and scroll listeners. Scrolls until the page stops growing; saves screenshots, frames, DOM, component trees, CSS, media and the source stack.</p>
+              <p>Headless Chromium with probes on IntersectionObserver, MutationObserver, <code>element.animate</code> and scroll listeners. It scrolls until the page stops growing and saves screenshots, frames, DOM, CSS, media and the source stack.</p>
             </li>
             <li class="card" data-reveal>
-              <span class="steps__n">2</span>
+              <span class="card__n">02</span>
               <h3>Plan before code</h3>
-              <p><code>INVENTORY.md</code> sums up the evidence. The agent writes <code>ARCHITECTURE.md</code>: route map, shell vs pages, sections, modules, features, data shapes and open guesses.</p>
+              <p><code>INVENTORY.md</code> sums up the evidence. The agent writes <code>ARCHITECTURE.md</code>: route map, shell and pages, sections, modules, features, data shapes and open guesses.</p>
             </li>
             <li class="card" data-reveal>
-              <span class="steps__n">3</span>
+              <span class="card__n">03</span>
               <h3>Rebuild in layers</h3>
-              <p>A typed starter for your target with captured CSS, fonts and media wired. Section by section, with the original class names, copy and animation timings.</p>
+              <p>A typed starter for your target with the captured CSS, fonts and media wired in, then section by section with the original copy and animation timings.</p>
             </li>
             <li class="card" data-reveal>
-              <span class="steps__n">4</span>
+              <span class="card__n">04</span>
               <h3>Verify against the original</h3>
-              <p>Typecheck, tests, architecture lint, production build, then the same scroll pass and a pixel diff at 390, 768 and 1440px. <code>VERIFY.md</code> says what's off, biggest first.</p>
+              <p>Typecheck, tests, architecture lint and a production build, then the same scroll pass and a pixel diff at 390, 768 and 1440px. <code>VERIFY.md</code> lists what's off, biggest first.</p>
             </li>
           </ol>
         </div>
       </section>
 
-      <section class="section section--night" id="motion">
-        <div class="container split">
-          <div data-reveal>
-            <p class="eyebrow eyebrow--light">Motion</p>
-            <h2>It sees what moves, and when.</h2>
-            <p class="muted-light">Every element that changes while scrolling is recorded and grouped into patterns. The rebuild swaps the same classes at the same point in the viewport, with the same duration and easing. GSAP ScrollTriggers, Lenis, Swiper, Lottie and background videos come with their settings.</p>
-            <ul class="checks checks--light">
-              <li>Reveal patterns with the viewport position they fire at</li>
-              <li>Observer thresholds and root margins</li>
-              <li>CSS and Web Animations: duration, delay, easing, loops</li>
-              <li>Pinned and scrubbed sections, sticky headers</li>
-              <li>Videos, posters and Lottie files downloaded locally</li>
-            </ul>
+      <!-- Showcase -->
+      <section class="section" id="showcase" aria-labelledby="showcase-title">
+        <div class="container">
+          <div class="section__head section__head--center">
+            <p class="eyebrow" data-reveal>Showcase</p>
+            <h2 id="showcase-title" data-reveal>Original on top. Rebuild below.</h2>
+            <p class="lead" data-reveal>Each example is one real run. The match and checks come straight from the run's <code>verify.json</code>; tokens and time are what the agent session reported. Nothing here is rounded up.</p>
           </div>
-          <figure class="code" data-reveal>
-            <figcaption>routes/1/motion.json</figcaption>
-            <pre><code>{
+
+          <div class="stats" data-showcase-stats data-reveal></div>
+
+          <div class="showcase" data-showcase data-reveal>
+            <noscript><p class="lead">Turn on JavaScript to browse the examples.</p></noscript>
+          </div>
+        </div>
+      </section>
+
+      <!-- Motion -->
+      <section class="section section--tight" id="motion">
+        <div class="container">
+          <div class="inverse split split--even">
+            <div data-reveal>
+              <p class="eyebrow eyebrow--inverse">Motion</p>
+              <h2>It sees what moves, and when.</h2>
+              <p class="inverse__lead">Every element that changes while scrolling is recorded and grouped into patterns. The rebuild swaps the same classes at the same point in the viewport, with the same duration and easing.</p>
+              <ul class="ticks ticks--inverse">
+                <li>Reveal patterns and the viewport position they fire at</li>
+                <li>Observer thresholds and root margins</li>
+                <li>CSS and Web Animations: duration, delay, easing, loops</li>
+                <li>Pinned and scrubbed sections, sticky headers</li>
+                <li>Videos, posters, Lottie files, 3D models and sounds saved locally</li>
+              </ul>
+            </div>
+            <figure class="code" data-reveal>
+              <figcaption>routes/1/motion.json</figcaption>
+              <pre><code>{
   "summary": [
     "Scroll reveals: 24 element(s) in 3 pattern(s)",
     "Looping animations: 1 (marquee)",
@@ -143,75 +198,80 @@
     "revealAt": 0.86
   }]
 }</code></pre>
-            <figcaption class="code__note">→ <code>&lt;Reveal from="opacity-0 translate-y-8" to="opacity-100 translate-y-0" rootMargin="0px 0px -14% 0px"&gt;</code></figcaption>
-          </figure>
+              <p class="code__note">→ <code>&lt;Reveal from="opacity-0 translate-y-8" to="opacity-100 translate-y-0" rootMargin="0px 0px -14% 0px"&gt;</code></p>
+            </figure>
+          </div>
         </div>
       </section>
 
-      <section class="section" id="targets">
+      <!-- Targets -->
+      <section class="section section--tight" id="targets">
         <div class="container">
-          <p class="eyebrow" data-reveal>Targets</p>
-          <h2 data-reveal>Same layers, four frameworks.</h2>
-          <p class="lead" data-reveal>Screens, modules, features, components and styles in every target, with an architecture lint that keeps imports pointing one way.</p>
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>Targets</p>
+            <h2 data-reveal>Same layers, four frameworks.</h2>
+            <p class="lead" data-reveal>Screens, modules, features, components and styles in every target, with an architecture lint that keeps imports pointing one way.</p>
+          </div>
           <div class="targets">
-            <article class="card target" data-reveal>
+            <article class="card card--soft" data-reveal>
               <h3>Next.js 16</h3>
-              <p class="target__meta">App Router · static export</p>
-              <pre><code>src/app/pricing/page.tsx   → &lt;PricingScreen/&gt;
-src/screens/pricing/sections/
-src/modules/pricing/        data · types
-src/features/motion/        'use client'</code></pre>
-            </article>
-            <article class="card target" data-reveal>
-              <h3>React + Vite</h3>
-              <p class="target__meta">React Router</p>
-              <pre><code>src/app/router.tsx         lazy screens
+              <p class="card__meta">App Router · static export</p>
+              <pre><code>src/app/pricing/page.tsx
 src/screens/pricing/sections/
 src/modules/pricing/
-src/features/motion/        Reveal · useInView</code></pre>
+src/features/motion/</code></pre>
             </article>
-            <article class="card target" data-reveal>
+            <article class="card card--soft" data-reveal>
+              <h3>React + Vite</h3>
+              <p class="card__meta">React Router · lazy screens</p>
+              <pre><code>src/app/router.tsx
+src/screens/pricing/sections/
+src/modules/pricing/
+src/features/motion/</code></pre>
+            </article>
+            <article class="card card--soft" data-reveal>
               <h3>Vue + Vite</h3>
-              <p class="target__meta">Vue Router</p>
-              <pre><code>src/app/router.ts          lazy screens
+              <p class="card__meta">Vue Router · SFCs</p>
+              <pre><code>src/app/router.ts
 src/screens/pricing/*.vue
 src/modules/pricing/
-src/features/motion/        Reveal.vue</code></pre>
+src/features/motion/</code></pre>
             </article>
-            <article class="card target" data-reveal>
+            <article class="card card--soft" data-reveal>
               <h3>SvelteKit</h3>
-              <p class="target__meta">Svelte 5 · prerendered</p>
+              <p class="card__meta">Svelte 5 · prerendered</p>
               <pre><code>src/routes/pricing/+page.svelte
 src/lib/screens/pricing/
 src/lib/modules/pricing/
-src/lib/features/motion/    use:reveal</code></pre>
+src/lib/features/motion/</code></pre>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="section section--paper2" id="scope">
-        <div class="container split">
-          <div data-reveal>
-            <p class="eyebrow">Scope</p>
-            <h2>What it can and can't rebuild</h2>
+      <!-- Scope -->
+      <section class="section section--tight" id="scope">
+        <div class="container">
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>Scope</p>
+            <h2 data-reveal>What it can and can't rebuild.</h2>
           </div>
-          <div class="scope" data-reveal>
-            <div>
-              <h3 class="scope__ok">It works well on</h3>
-              <ul class="checks">
+          <div class="scope">
+            <div class="card card--soft" data-reveal>
+              <h3>Works well on</h3>
+              <ul class="ticks">
                 <li>Landing pages, marketing sites, portfolios, docs and blogs that open without a login</li>
                 <li>Sites with several pages, built with any tool</li>
-                <li>Animations that play as you scroll, carousels, Lottie files and background videos</li>
+                <li>Scroll animations, carousels, Lottie files, background videos and three.js scenes as a start</li>
                 <li>React and Vue sites, where it also reads the component tree</li>
               </ul>
             </div>
-            <div>
-              <h3 class="scope__no">It does not rebuild</h3>
+            <div class="card card--line" data-reveal>
+              <h3>Does not rebuild</h3>
               <ul class="crosses">
                 <li>Servers, APIs, logins, payments, or pages behind a login</li>
                 <li>App-like screens such as editors, dashboards and checkouts</li>
-                <li>3D and canvas scenes (embedded or replaced with an image)</li>
+                <li>Another brand's identity: sites you don't own get placeholder logos and copy</li>
                 <li>Sites you don't own or have permission to study</li>
               </ul>
             </div>
@@ -219,24 +279,27 @@ src/lib/features/motion/    use:reveal</code></pre>
         </div>
       </section>
 
-      <section class="section" id="install">
+      <!-- Install -->
+      <section class="section section--tight" id="install">
         <div class="container">
-          <p class="eyebrow" data-reveal>Install</p>
-          <h2 data-reveal>Add it to your agent.</h2>
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>Install</p>
+            <h2 data-reveal>Add it to your agent.</h2>
+          </div>
           <div class="install">
-            <div class="install__item" data-reveal>
+            <div class="card card--soft install__item" data-reveal>
               <h3>Claude Code plugin</h3>
               <div class="snippet"><pre><code>/plugin marketplace add Ferhatmedtahar/sitewright
 /plugin install sitewright@sitewright-skill</code></pre><button class="copy" type="button">Copy</button></div>
             </div>
-            <div class="install__item" data-reveal>
+            <div class="card card--soft install__item" data-reveal>
               <h3>Any SKILL.md agent</h3>
               <div class="snippet"><pre><code>git clone https://github.com/Ferhatmedtahar/sitewright
 cp -r sitewright/skills/sitewright ~/.claude/skills/
 cd ~/.claude/skills/sitewright &amp;&amp; npm install
 npx playwright install chromium</code></pre><button class="copy" type="button">Copy</button></div>
             </div>
-            <div class="install__item" data-reveal>
+            <div class="card card--soft install__item" data-reveal>
               <h3>Then ask</h3>
               <div class="snippet"><pre><code>Use sitewright to rebuild https://my-site.example
 in SvelteKit. Plan first, then build the hero and stop.</code></pre><button class="copy" type="button">Copy</button></div>
@@ -244,15 +307,47 @@ in SvelteKit. Plan first, then build the hero and stop.</code></pre><button clas
           </div>
         </div>
       </section>
+
+      <!-- CTA -->
+      <section class="cta">
+        <div class="container cta__inner" data-reveal>
+          <svg class="cta__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
+          <h2 class="cta__title">Rebuild your first page tonight.</h2>
+          <div class="hero__actions">
+            <a class="btn btn--ink" href="#install">Install the skill</a>
+            <a class="btn btn--soft" href="https://github.com/Ferhatmedtahar/sitewright">Read the README</a>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
       <div class="container footer__inner">
-        <a class="nav__brand" href="#top"><img src="/mark.svg" alt="" width="28" height="28" /><span>site<em>wright</em></span></a>
+        <a class="brand brand--sm" href="#top">
+          <svg class="brand__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
+          <span class="brand__word">sitewright</span>
+        </a>
         <p>MIT licensed · Built for pages you own or may study.</p>
         <a href="https://github.com/Ferhatmedtahar/sitewright">GitHub</a>
       </div>
     </footer>
+
+    <!-- The mark, drawn once and reused. Colors follow the theme. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="mark" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="20" fill="var(--sw-ink)" />
+        <g class="mark__head">
+          <rect x="28" y="7" width="8" height="8" rx="4" fill="var(--sw-bg)" />
+          <rect x="30.5" y="12" width="3" height="6" fill="var(--sw-bg)" />
+          <rect x="10" y="17" width="44" height="35" rx="15" fill="var(--sw-bg)" />
+          <g class="mark__eyes">
+            <rect x="21" y="27" width="6" height="12" rx="3" fill="var(--sw-ink)" />
+            <rect x="37" y="27" width="6" height="12" rx="3" fill="var(--sw-ink)" />
+          </g>
+          <path d="M44.5 40.5 L52 43.5 L48.6 44.8 L47.3 48.2 Z" fill="var(--sw-ink)" />
+        </g>
+      </symbol>
+    </svg>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

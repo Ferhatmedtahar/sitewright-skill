@@ -1,72 +1,136 @@
 /*
  * sitewright design tokens.
- * Warm paper, ink and clay: calm like a well-made notebook, with one clear accent.
- * Used by the showcase page (site/) and anything else that carries the brand.
+ * Monochrome and very rounded: ink on white, flat surfaces, big tight headlines.
+ * Used by the showcase site (site/) and anything else that carries the brand.
+ * Light is the default; dark applies with prefers-color-scheme or [data-theme='dark'].
  */
 :root {
-  /* Paper & ink (light) */
-  --sw-paper: #f5f1ea;
-  --sw-paper-2: #ede6da;
-  --sw-paper-3: #e7ddcd;
-  --sw-ink: #1b1915;
-  --sw-ink-2: #4a453d;
-  --sw-muted: #6e675c;
-  --sw-line: #ddd5c7;
+  color-scheme: light;
 
-  /* Accent: clay */
-  --sw-clay: #cf6a43;
-  --sw-clay-deep: #a9502e;
-  --sw-clay-soft: #f2d6c8;
-
-  /* Supporting */
-  --sw-moss: #56704f;
-  --sw-sky: #3e6a8a;
-  --sw-sun: #d9a441;
-
-  /* Night (dark surfaces, code blocks) */
-  --sw-night: #151310;
-  --sw-night-2: #1e1b17;
-  --sw-night-3: #2a2621;
-  --sw-night-line: #34302a;
-  --sw-night-text: #efe8dc;
-  --sw-night-muted: #a39b8e;
+  /* Color (light) */
+  --sw-bg: #ffffff;
+  --sw-surface: #f4f4f4; /* panels, ghost buttons, chips */
+  --sw-surface-2: #ebebeb; /* hover on surface, raised inside a panel */
+  --sw-line: #e3e3e3; /* 1px borders, dividers */
+  --sw-ink: #141414; /* text, primary buttons, the mark */
+  --sw-ink-2: #3d3d3d; /* secondary text */
+  --sw-muted: #6b6b6b; /* captions, leads (5.3:1 on white) */
+  --sw-quiet: #adadad; /* decoration and large text only (2.3:1) */
+  --sw-inverse: #141414; /* inverse panels */
+  --sw-on-inverse: #ffffff;
+  --sw-on-inverse-muted: #a3a3a3;
+  --sw-ok: #141414;
+  --sw-no: #6b6b6b;
 
   /* Type */
-  --sw-font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --sw-font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --sw-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --sw-text-xs: 0.75rem;
-  --sw-text-sm: 0.875rem;
-  --sw-text-md: 1rem;
-  --sw-text-lg: 1.125rem;
-  --sw-text-xl: 1.375rem;
-  --sw-text-2xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-  --sw-text-3xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
-  --sw-leading-tight: 1.08;
-  --sw-leading-body: 1.6;
+  --sw-font-display: 'Bricolage Grotesque', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --sw-font-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sw-font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --sw-weight-display: 652;
+  --sw-weight-body: 456;
+  --sw-weight-strong: 600;
+  --sw-tracking-display: -0.6px;
+  --sw-text-hero: 44px; /* 60px from 768px, 80px from 1200px */
+  --sw-text-section: 32px; /* 44px from 768px */
+  --sw-text-cta: 32px; /* 44px from 768px, 60px from 1200px */
+  --sw-text-card: 20px;
+  --sw-text-lead: 18px;
+  --sw-text-body: 16px;
+  --sw-text-sm: 14px;
+  --sw-text-xs: 12px;
+  --sw-leading-display: 1;
+  --sw-leading-tight: 1.3;
+  --sw-leading-body: 1.38;
 
   /* Space (4px grid) */
   --sw-space-1: 4px;
   --sw-space-2: 8px;
   --sw-space-3: 12px;
   --sw-space-4: 16px;
+  --sw-space-5: 20px;
   --sw-space-6: 24px;
-  --sw-space-8: 32px;
-  --sw-space-12: 48px;
-  --sw-space-16: 64px;
-  --sw-space-24: 96px;
+  --sw-space-10: 40px;
+  --sw-space-20: 80px;
+  --sw-space-30: 120px;
 
-  /* Shape */
-  --sw-radius-sm: 8px;
-  --sw-radius-md: 14px;
-  --sw-radius-lg: 22px;
-  --sw-radius-pill: 999px;
-  --sw-shadow-card: 0 1px 0 rgb(27 25 21 / 0.04), 0 12px 32px -12px rgb(27 25 21 / 0.18);
+  /* Shape (flat: no shadows) */
+  --sw-radius-xs: 6px; /* inputs */
+  --sw-radius-sm: 12px; /* code, small tiles */
+  --sw-radius-chip: 18px; /* icon chips */
+  --sw-radius-button: 20px;
+  --sw-radius-card: 24px;
+  --sw-radius-panel: 32px;
+  --sw-radius-pill: 9999px;
+
+  /* Layout */
+  --sw-container: 1264px;
+  --sw-gutter: 24px;
+  --sw-reading: 62ch;
 
   /* Motion */
-  --sw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --sw-duration-fast: 160ms;
-  --sw-duration: 420ms;
-  --sw-duration-slow: 700ms;
-  --sw-reveal-distance: 18px;
+  --sw-duration-fast: 150ms;
+  --sw-duration: 300ms;
+  --sw-duration-slow: 600ms;
+  --sw-ease: cubic-bezier(0.2, 0, 0, 1);
+  --sw-reveal-distance: 16px;
+
+  /* Focus */
+  --sw-focus: 2px solid currentColor;
+  --sw-focus-offset: 4px;
+
+  /* Layers */
+  --sw-z-nav: 9999;
+  --sw-z-top: 2147483647;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --sw-text-hero: 60px;
+    --sw-text-section: 44px;
+    --sw-text-cta: 44px;
+    --sw-gutter: 32px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --sw-text-hero: 80px;
+    --sw-text-cta: 60px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --sw-bg: #0e0e0e;
+    --sw-surface: #1a1a1a;
+    --sw-surface-2: #242424;
+    --sw-line: #2b2b2b;
+    --sw-ink: #f2f2f2;
+    --sw-ink-2: #cfcfcf;
+    --sw-muted: #9a9a9a;
+    --sw-quiet: #5c5c5c;
+    --sw-inverse: #f2f2f2;
+    --sw-on-inverse: #0e0e0e;
+    --sw-on-inverse-muted: #5c5c5c;
+    --sw-ok: #f2f2f2;
+    --sw-no: #9a9a9a;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --sw-bg: #0e0e0e;
+  --sw-surface: #1a1a1a;
+  --sw-surface-2: #242424;
+  --sw-line: #2b2b2b;
+  --sw-ink: #f2f2f2;
+  --sw-ink-2: #cfcfcf;
+  --sw-muted: #9a9a9a;
+  --sw-quiet: #5c5c5c;
+  --sw-inverse: #f2f2f2;
+  --sw-on-inverse: #0e0e0e;
+  --sw-on-inverse-muted: #5c5c5c;
+  --sw-ok: #f2f2f2;
+  --sw-no: #9a9a9a;
 }

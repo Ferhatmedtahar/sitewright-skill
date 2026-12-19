@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "showcase:add": "node scripts/add-showcase.mjs",
+    "shots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

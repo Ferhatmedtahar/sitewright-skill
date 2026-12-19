@@ -1,0 +1,8 @@
+{
+  "examples": [
+    { "slot": 1, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
+    { "slot": 2, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
+    { "slot": 3, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
+    { "slot": 4, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } }
+  ]
+}

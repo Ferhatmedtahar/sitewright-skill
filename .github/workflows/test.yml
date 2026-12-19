@@ -76,7 +76,7 @@ jobs:
   site:
     name: showcase site build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,3 +85,16 @@ jobs:
       - name: Install and build site/
         working-directory: site
         run: npm install --no-audit --no-fund && npm run build
+      - name: Install Playwright for screenshots
+        working-directory: skills/sitewright
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Screenshot the site
+        working-directory: site
+        run: npm run shots
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-screenshots
+          path: site/.shots/
+          include-hidden-files: true
+          retention-days: 14

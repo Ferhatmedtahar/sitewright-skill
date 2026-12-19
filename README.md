@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/brand/logo.svg" alt="sitewright" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo.svg" alt="sitewright" width="320">
+  </picture>
 </p>
 
 <p align="center">
@@ -8,9 +11,9 @@
 
 <p align="center">
   <a href="https://github.com/Ferhatmedtahar/sitewright/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Ferhatmedtahar/sitewright/actions/workflows/test.yml/badge.svg"></a>
-  <img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-CF6A43">
-  <img alt="Targets" src="https://img.shields.io/badge/targets-Next.js%20%C2%B7%20React%20%C2%B7%20Vue%20%C2%B7%20SvelteKit-1B1915">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-56704F">
+  <img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-141414">
+  <img alt="Targets" src="https://img.shields.io/badge/targets-Next.js%20%C2%B7%20React%20%C2%B7%20Vue%20%C2%B7%20SvelteKit-141414">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6B6B6B">
 </p>
 
 ---
@@ -197,7 +200,7 @@ skills/sitewright/          the skill
 ├── references/             guides: architecture, motion, 3D and sound, recovery, testing, one per framework
 ├── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
 └── assets/scene/           the 3D component and sound button added when a page has them
-site/                       a one-page site that presents the project (Vite)
+site/                       a one-page site that presents the project, with a before/after showcase (Vite)
 docs/brand/                 logo, colors, fonts (DESIGN.md)
 evals/evals.json            example prompts and the expected behaviour
 tests/, tools/              unit tests, end-to-end test, packaging
@@ -214,7 +217,7 @@ SMOKE_TARGET=sveltekit node tools/smoke_test.mjs    # or next, vue-vite
 python3 tools/package_skill.py                      # builds dist/sitewright.zip
 ```
 
-GitHub Actions runs the unit tests and the end-to-end test on Ubuntu and macOS (Node 22 and 24), the end-to-end test for Next.js, Vue and SvelteKit, and a build of `site/`.
+GitHub Actions runs the unit tests and the end-to-end test on Ubuntu and macOS (Node 22 and 24), the end-to-end test for Next.js, Vue and SvelteKit, and a build of `site/` with screenshots of it (light, dark and phone) saved as a run artifact.
 
 ## Safety
 

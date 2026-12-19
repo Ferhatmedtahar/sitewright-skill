@@ -1,11 +1,34 @@
 import './tokens.css'
 import './style.css'
+import './showcase.css'
+import { mountShowcase } from './showcase'
+
+const root = document.documentElement
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Showcase: original on top, rebuild below, numbers from showcase.json.
+const showcase = document.querySelector<HTMLElement>('[data-showcase]')
+if (showcase) mountShowcase(showcase, document.querySelector<HTMLElement>('[data-showcase-stats]'))
+
+// Theme: follows the system until the visitor picks one, then remembers it.
+const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+const isDark = () => root.dataset.theme === 'dark' || (!root.dataset.theme && systemDark.matches)
+const syncToggle = () => toggle?.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme')
+toggle?.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark'
+  root.dataset.theme = next
+  try {
+    localStorage.setItem('sw-theme', next)
+  } catch {}
+  syncToggle()
+})
+systemDark.addEventListener('change', syncToggle)
+syncToggle()
 
 // Reveal on scroll — the same pattern sitewright rebuilds: hidden until the
 // element's top crosses ~88% of the viewport, then shown once, staggered within a group.
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const items = [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
-
 if (reduce || !('IntersectionObserver' in window)) {
   for (const el of items) el.dataset.reveal = 'shown'
 } else {
@@ -41,7 +64,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.copy')) {
   })
 }
 
-// Shadow under the nav once the page has scrolled.
+// Hairline under the nav once the page has scrolled.
 const nav = document.querySelector<HTMLElement>('.nav')
 const onScroll = () => nav?.classList.toggle('nav--scrolled', window.scrollY > 8)
 window.addEventListener('scroll', onScroll, { passive: true })
