@@ -1,0 +1,24 @@
+{
+  "name": "sitewright",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Capture a public site while scrolling and rebuild it as Next.js, React, Vue or SvelteKit code.",
+  "bin": {
+    "sitewright-capture": "./scripts/capture.mjs",
+    "sitewright-mirror": "./scripts/mirror.mjs",
+    "sitewright-verify": "./scripts/verify.mjs"
+  },
+  "scripts": {
+    "capture": "node scripts/capture.mjs",
+    "mirror": "node scripts/mirror.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "scaffold": "node scripts/scaffold.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.66.0",
+    "pngjs": "^7.0.0"
+  }
+}
