@@ -6,6 +6,10 @@
 //   - copies the template (framework + TypeScript + Vitest + architecture lint + motion/media features)
 //   - copies mirrored static files into public/ (static/ for SvelteKit); HTML shells and JS bundles are skipped
 //   - copies downloaded media (capture/media/<host>/…) into public/media/<host>/…
+//   - when the capture found a WebGL scene or sounds: adds features/scene (React Three Fiber for
+//     React and Next.js, plain three.js for Vue and SvelteKit) with the captured camera, lights and
+//     models, a sound toggle, and the original 3D/sound files in public/reference/ (git-ignored,
+//     local reference only). --no-scene skips this.
 //   - copies the captured stylesheet to <styles>/captured.css
 //   - extracts :root variables and @font-face rules into <styles>/tokens.css
 //   - sets lang, dir, title and description where the target keeps them
@@ -21,6 +25,7 @@ import { extractCssInfo, tokensCss } from './lib/css.mjs'
 import { safeJoin } from './lib/fs-safe.mjs'
 import { TARGETS, TARGET_NAMES, resolveTarget } from './lib/targets.mjs'
 import { DEFAULTS, WORKSPACE, ensureWorkspace } from './lib/workspace.mjs'
+import { buildScenePlan, sceneConfigSource } from './lib/scene.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -114,6 +119,80 @@ for (const m of mediaManifest) {
   await mkdir(path.dirname(dest), { recursive: true })
   await cp(src, dest)
   mediaMap.push({ url: m.url, path: `/media/${rel}`, reason: m.reason, bytes: m.bytes })
+}
+
+// 3b. 3D scene and sound -> features/scene + public/reference (git-ignored)
+const SCENE_DEPS = {
+  react: { dependencies: { three: '^0.187.0', '@react-three/fiber': '^9.8.2' }, devDependencies: { '@types/three': '^0.187.0' } },
+  plain: { dependencies: { three: '^0.187.0' }, devDependencies: { '@types/three': '^0.187.0' } },
+}
+let scenePlan = null
+const sceneRoutes = []
+const sceneManifest = await readJson(path.join(captureDir, 'scene', 'manifest.json'), [])
+for (const dirName of (await readdir(path.join(captureDir, 'routes')).catch(() => [])).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
+  const webgl = await readJson(path.join(captureDir, 'routes', dirName, 'webgl.json'), null)
+  const audio = await readJson(path.join(captureDir, 'routes', dirName, 'audio.json'), null)
+  if (!webgl && !audio) continue
+  const route = Number(dirName)
+  const plan = buildScenePlan({ webgl, audio, assets: sceneManifest.filter((a) => !a.route || a.route === route), route })
+  sceneRoutes.push(plan)
+}
+// The route with a working 3D canvas wins; otherwise the first route with sounds.
+scenePlan = sceneRoutes.find((p) => p.has3d) ?? sceneRoutes.find((p) => p.sounds.length) ?? null
+const referenceFiles = []
+if (scenePlan && !args.includes('--no-scene')) {
+  const flavor = targetName === 'react-vite' || targetName === 'next' ? 'react' : targetName === 'vue-vite' ? 'vue' : 'svelte'
+  const sceneSrc = path.resolve(scriptDir, '../assets/scene')
+  const featureDir = path.join(outDir, target.srcDir, 'features', 'scene')
+  await mkdir(featureDir, { recursive: true })
+  const files = [
+    ...['types.ts', 'sound.ts', 'geometry.ts'].map((f) => path.join(sceneSrc, 'shared', f)),
+    ...(flavor === 'react' ? [] : [path.join(sceneSrc, 'shared', 'createScene.ts')]),
+    ...(await readdir(path.join(sceneSrc, flavor))).map((f) => path.join(sceneSrc, flavor, f)),
+  ]
+  for (const file of files) {
+    let text = await readText(file)
+    if (targetName === 'sveltekit') text = text.replace(/from '(\.\/[\w.-]+?)'/g, (m, spec) => (/\.(svelte|js)$/.test(spec) ? m : `from '${spec}.js'`))
+    if (targetName === 'next' && /^(SceneCanvas\.tsx|SoundToggle\.tsx|useSound\.ts)$/.test(path.basename(file))) text = `'use client'\n\n${text}`
+    await writeFile(path.join(featureDir, path.basename(file)), text)
+  }
+  // Every scene and sound file the capture saved goes to public/reference/<host>/…, local only.
+  for (const a of sceneManifest) {
+    if (!a.file) continue
+    const rel = a.file.replace(/^scene\/assets\//, '')
+    const src = safeJoin(captureDir, a.file)
+    const dest = safeJoin(publicDir, `reference/${rel}`)
+    if (!src || !dest || !existsSync(src)) continue
+    await mkdir(path.dirname(dest), { recursive: true })
+    await cp(src, dest)
+    referenceFiles.push({ url: a.url, path: `/reference/${rel}`, kind: a.kind })
+  }
+  if (scenePlan.shapeDump?.file) {
+    const src = safeJoin(captureDir, scenePlan.shapeDump.file)
+    const dest = safeJoin(publicDir, `reference/${path.posix.basename(scenePlan.shapeDump.file)}`)
+    if (src && dest && existsSync(src)) {
+      await mkdir(path.dirname(dest), { recursive: true })
+      await cp(src, dest)
+      referenceFiles.push({ url: '(live scene)', path: `/reference/${path.posix.basename(scenePlan.shapeDump.file)}`, kind: 'shapes' })
+    }
+  }
+  await writeFile(path.join(featureDir, 'scene.config.ts'), sceneConfigSource(scenePlan, { typeImportExt: targetName === 'sveltekit' ? '.js' : '' }))
+  const gitignorePath = path.join(outDir, '.gitignore')
+  const gitignore = await readText(gitignorePath)
+  if (!gitignore.includes('/reference/')) {
+    await writeFile(gitignorePath, `${gitignore.replace(/\n*$/, '\n')}\n# The captured site's own 3D models, textures and sounds (local reference only, never commit)\n/${target.publicDir}/reference/\n`)
+  }
+  const pkgPath = path.join(outDir, 'package.json')
+  const scenePkg = await readJson(pkgPath, {})
+  const deps = SCENE_DEPS[flavor === 'react' ? 'react' : 'plain']
+  // SvelteKit keeps every package in devDependencies (adapter-static bundles them).
+  if (targetName === 'sveltekit') scenePkg.devDependencies = { ...scenePkg.devDependencies, ...deps.dependencies, ...deps.devDependencies }
+  else {
+    scenePkg.dependencies = { ...scenePkg.dependencies, ...deps.dependencies }
+    scenePkg.devDependencies = { ...scenePkg.devDependencies, ...deps.devDependencies }
+  }
+  await writeFile(pkgPath, JSON.stringify(scenePkg, null, 2) + '\n')
+  console.log(`3D/sound: ${scenePlan.has3d ? `scene from route ${scenePlan.route} (${scenePlan.renderer ?? 'WebGL'})` : 'sounds only'} -> ${target.srcDir}/features/scene, ${referenceFiles.length} reference file(s) in ${target.publicDir}/reference/ (git-ignored)`)
 }
 
 // 4. Main stylesheet -> captured.css + tokens.css
@@ -250,6 +329,36 @@ if (stack) {
 }
 notes.push('## Routes in the capture', '', '| Capture dir | URL | Path | Title |', '|---|---|---|---|', ...routes, '')
 if (motionNotes.length) notes.push('## Motion found while scrolling', '', 'Details per element in `capture/routes/N/motion.json`; how to rebuild each pattern: `references/motion.md`.', '', ...motionNotes)
+if (scenePlan && !args.includes('--no-scene')) {
+  const p = scenePlan
+  const importFrom = targetName === 'sveltekit' ? '#lib/features/scene' : '@/features/scene'
+  notes.push('## 3D scene and sound', '')
+  notes.push('> The files in `' + target.publicDir + '/reference/` are the original site\'s models, textures and sounds. They are git-ignored and for local reference only. Replace them with your own files (and update `features/scene/scene.config.ts`) before you publish.', '')
+  if (p.has3d) {
+    notes.push(
+      `- Renderer: ${p.renderer ?? 'unknown'}; canvas \`${p.canvas?.selector ?? '?'}\`, ${p.canvas?.placement ?? 'unknown placement'}${p.canvas?.zIndex != null ? `, z-index ${p.canvas.zIndex}` : ''}.`,
+      `- Camera: ${p.camera.guessed ? 'not observed (default used)' : `${p.camera.type}, fov ${p.camera.fov}, position [${p.camera.position.join(', ')}]`}.`,
+      `- Lights: ${p.lights.length ? p.lights.map((l) => `${l.type} ${l.color} × ${l.intensity}`).join('; ') : 'none observed (defaults used)'}.`,
+      `- Content: ${p.models.length ? `${p.models.length} model file(s)` : p.shapeDump ? `${p.shapeDump.meshes} shape(s) read from the live scene` : 'placeholders built from the mesh list'}${p.textures.length ? `, ${p.textures.length} texture(s)` : ''}${p.environments.length ? `, ${p.environments.length} environment map(s)` : ''}.`,
+      `- Rendering in the capture browser: ${p.rendering ? `${p.rendering.frames} frame(s)${p.rendering.blank ? ', canvas looked blank' : ''}${p.rendering.webglAvailable === false ? ', WebGL unavailable' : ''}` : 'not recorded'}. Screenshot: \`capture/routes/${p.route}/canvas-1.png\`.`,
+      '',
+      `Mount it where the original canvas sat: \`import { SceneCanvas } from '${importFrom}'\` inside a wrapper with the captured size and position${p.canvas?.position === 'fixed' ? ' (`position: fixed; inset: 0; z-index: -1` or the captured z-index for a full-screen background)' : ''}. Details: \`capture/routes/${p.route}/webgl.json\`; how to port motion and materials: \`references/scene.md\`.`,
+      '',
+    )
+  }
+  if (p.sounds.length) {
+    notes.push('Sounds (the scaffold\'s SoundToggle plays the first one, only after a click):', '', '| Original URL | Local file | Trigger seen | Loop |', '|---|---|---|---|')
+    for (const snd of p.sounds.slice(0, 40)) notes.push(`| ${snd.url} | ${snd.file ? `\`/reference/${snd.file.replace(/^scene\/assets\//, '')}\`` : 'not saved'} | ${snd.trigger ?? '—'} | ${snd.loop ?? '—'} |`)
+    notes.push('')
+  }
+  if (p.soundToggle) notes.push(`Original sound toggle: \`${p.soundToggle.selector}\` (${p.soundToggle.label}).`, '')
+  if (p.unmatched.length) notes.push('What the scaffold could not match:', '', ...p.unmatched.map((u) => `- ${u}`), '')
+  if (referenceFiles.length) {
+    notes.push('| Original URL | Local reference path | Kind |', '|---|---|---|')
+    for (const r of referenceFiles.slice(0, 120)) notes.push(`| ${r.url} | \`${r.path}\` | ${r.kind} |`)
+    notes.push('')
+  }
+}
 if (mediaMap.length) {
   notes.push('## Media map', '', '| Original URL | Local path | Kind |', '|---|---|---|')
   for (const m of mediaMap.slice(0, 200)) notes.push(`| ${m.url} | \`${m.path}\` | ${m.reason} |`)

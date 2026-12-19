@@ -66,6 +66,94 @@ function canLaunchBrowser() {
   return probe.status === 0 && probe.stdout.includes('browser-ok')
 }
 
+/** A tiny silent WAV file (valid PCM), so the browser can really play it. */
+function silentWav(ms = 300, rate = 8000) {
+  const samples = Math.round((rate * ms) / 1000)
+  const buf = Buffer.alloc(44 + samples)
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + samples, 4); buf.write('WAVE', 8)
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22)
+  buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate, 28); buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34)
+  buf.write('data', 36); buf.writeUInt32LE(samples, 40); buf.fill(128, 44)
+  return buf
+}
+
+/**
+ * Serve a page that draws a real three.js scene (code-generated torus knot,
+ * camera, lights), fetches a model and a custom binary file, and plays a sound
+ * after a click on a sound button; then check what capture.mjs recorded.
+ */
+async function captureThreeFixture(tmp, app) {
+  const site = path.join(tmp, 'three-site')
+  await mkdir(path.join(site, 'models'), { recursive: true })
+  await mkdir(path.join(site, 'geo'), { recursive: true })
+  await mkdir(path.join(site, 'sfx'), { recursive: true })
+  const build = path.join(app, 'node_modules/three/build')
+  for (const f of ['three.module.js', 'three.core.js']) {
+    if (existsSync(path.join(build, f))) await writeFile(path.join(site, f), await readFile(path.join(build, f)))
+  }
+  await writeFile(path.join(site, 'models/blob.glb'), Buffer.from('glTF\u0002\u0000\u0000\u0000fake-model-bytes'))
+  await writeFile(path.join(site, 'geo/points.buf'), Buffer.alloc(64, 7))
+  await writeFile(path.join(site, 'sfx/ambient.wav'), silentWav())
+  await writeFile(path.join(site, 'index.html'), `<!doctype html><html lang="en"><head><title>Three fixture</title>
+    <script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+    <style>body{margin:0;color:#fff;background:#000;font-family:sans-serif} #gl{position:fixed;inset:0;width:100%;height:100%;z-index:-1} section{height:900px}</style></head>
+    <body><canvas id="gl"></canvas><section><h1>Three fixture</h1><button type="button" class="sound-toggle" aria-label="Sound on">Sound</button></section><section></section>
+    <script type="module">
+      import * as THREE from 'three'
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true })
+      renderer.setSize(innerWidth, innerHeight, false)
+      const scene = new THREE.Scene()
+      scene.background = new THREE.Color('#101018')
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100)
+      camera.position.set(0, 0, 6)
+      scene.add(new THREE.AmbientLight('#ffffff', 0.4))
+      const sun = new THREE.DirectionalLight('#ffeedd', 2)
+      sun.position.set(3, 4, 5)
+      scene.add(sun)
+      const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.3, 96, 12), new THREE.MeshStandardMaterial({ color: '#ff3366', roughness: 0.3, metalness: 0.2 }))
+      scene.add(knot)
+      fetch('/models/blob.glb').then((r) => r.arrayBuffer())
+      fetch('/geo/points.buf').then((r) => r.arrayBuffer())
+      renderer.setAnimationLoop((t) => { knot.rotation.y = t / 1000; renderer.render(scene, camera) })
+      let audio
+      document.querySelector('.sound-toggle').addEventListener('click', () => { audio ??= new Audio('/sfx/ambient.wav'); audio.loop = true; audio.play().catch(() => {}) })
+    </script></body></html>`)
+  const { startStaticServer } = await import(path.join(SKILL, 'scripts/lib/serve.mjs'))
+  const server = await startStaticServer(site, { spa: false })
+  const out = path.join(tmp, 'three-capture')
+  try {
+    await run('capture.mjs on a local three.js page', NODE, ['scripts/capture.mjs', `${server.origin}/`, '--out', out, '--widths', '1440', '--no-frames', '--scene-wait', '10000'], SKILL, ['Done: 1 route(s)'])
+    const webglFile = path.join(out, 'routes/1/webgl.json')
+    if (!existsSync(webglFile)) return report(false, 'capture wrote webgl.json')
+    const webgl = JSON.parse(await readFile(webglFile, 'utf8'))
+    report(webgl.contexts.some((c) => c.selector === '#gl' && /webgl/.test(c.type)), 'capture finds the WebGL canvas', JSON.stringify(webgl.contexts))
+    if (webgl.rendering?.webglAvailable === false || !webgl.contexts.some((c) => c.ok)) {
+      console.log('[skip] three.js scene checks (no WebGL in this headless browser)')
+    } else {
+      const three = webgl.three ?? {}
+      const scene = three.scenes?.[0] ?? {}
+      report(Boolean(three.revision) && three.frames > 0, 'capture reads the three.js revision and counts frames', JSON.stringify({ revision: three.revision, frames: three.frames }))
+      report(three.cameras?.[0]?.fov === 35 && three.cameras[0].position?.[2] === 6, 'capture reads the camera', JSON.stringify(three.cameras))
+      report(scene.background === '#101018' && scene.lights?.some((l) => l.type === 'DirectionalLight' && l.color === '#ffeedd'), 'capture reads background and lights', JSON.stringify({ background: scene.background, lights: scene.lights }))
+      report(scene.meshes?.some((m) => m.geometry?.type === 'TorusKnotGeometry' && m.material?.color === '#ff3366'), 'capture reads code-generated meshes', JSON.stringify(scene.meshes?.slice(0, 3)))
+      report(webgl.shapeDump?.meshes >= 1 && existsSync(path.join(out, 'routes/1/scene-shapes.json')), 'capture saves the shape dump', JSON.stringify(webgl.shapeDump))
+      report(existsSync(path.join(out, 'routes/1/canvas-1.png')), 'capture saves a canvas screenshot', JSON.stringify(webgl.rendering))
+    }
+    const manifestFile = path.join(out, 'scene/manifest.json')
+    const manifest = existsSync(manifestFile) ? JSON.parse(await readFile(manifestFile, 'utf8')) : []
+    const saved = (kind, re) => manifest.some((m) => m.kind === kind && re.test(m.url) && m.file && existsSync(path.join(out, m.file)))
+    report(saved('model', /blob\.glb$/), 'capture saves the model file', JSON.stringify(manifest))
+    report(saved('geometry', /points\.buf$/), 'capture saves custom geometry data', JSON.stringify(manifest))
+    report(saved('audio', /ambient\.wav$/), 'capture saves the sound file', JSON.stringify(manifest))
+    report(!existsSync(path.join(out, 'media/manifest.json')) || !JSON.parse(await readFile(path.join(out, 'media/manifest.json'), 'utf8')).some((m) => /blob\.glb|ambient\.wav/.test(m.url)), 'capture keeps 3D and sound files out of media/')
+    const audioFile = path.join(out, 'routes/1/audio.json')
+    const audio = existsSync(audioFile) ? JSON.parse(await readFile(audioFile, 'utf8')) : null
+    report(audio?.toggleClicked?.newPlays >= 1 && audio.plays.some((p) => /ambient\.wav$/.test(p.src ?? '') && p.trigger === 'click'), 'capture presses the sound toggle and records the click-triggered sound', JSON.stringify(audio))
+  } finally {
+    server.server.close()
+  }
+}
+
 async function main() {
   const tmp = await mkdtemp(path.join(tmpdir(), 'sitewright-smoke-'))
   try {
@@ -94,6 +182,21 @@ async function main() {
     // Deliberately no info.json: inventory must backfill headings/anchors from dom.html for older captures.
     await writeFile(path.join(capture, 'routes/1/components.json'), JSON.stringify([{ id: 'C1', name: 'Hero', count: 1, props: [] }], null, 2))
     await writeFile(path.join(capture, 'routes/1/tree.txt'), 'main\n  h1 "مرحبًا"\n')
+    // A 3D scene and a sound, so every target is built with features/scene (three.js, R3F).
+    await writeFile(path.join(capture, 'routes/1/webgl.json'), JSON.stringify({
+      contexts: [{ selector: '#gl', attached: true, type: 'webgl2', ok: true, size: [1440, 900], rect: { width: 1440, height: 900, top: 0, left: 0, viewport: [1440, 900] }, position: 'fixed', zIndex: '-1' }],
+      three: {
+        revision: '187',
+        renderers: [{ canvas: '#gl', pixelRatio: 1 }],
+        cameras: [{ type: 'PerspectiveCamera', fov: 35, near: 0.1, far: 100, zoom: 1, position: [0, 0, 6], rotation: [0, 0, 0] }],
+        scenes: [{ background: '#101018', lights: [{ type: 'DirectionalLight', color: '#ffeedd', intensity: 2, position: [3, 4, 5] }], meshes: [{ type: 'Mesh', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], geometry: { type: 'TorusKnotGeometry', parameters: { radius: 1, tube: 0.3 } }, material: { type: 'MeshStandardMaterial', color: '#ff3366', roughness: 0.3, metalness: 0.2 } }] }],
+      },
+      rendering: { webglAvailable: true, frames: 30, blank: false },
+    }))
+    await writeFile(path.join(capture, 'routes/1/audio.json'), JSON.stringify({ contexts: 0, plays: [{ kind: 'audio-object', src: 'https://smoke.test/sfx/ambient.mp3', loop: true, trigger: 'click' }], elements: [], howler: [], toggles: [] }))
+    await mkdir(path.join(capture, 'scene/assets/smoke.test/sfx'), { recursive: true })
+    await writeFile(path.join(capture, 'scene/assets/smoke.test/sfx/ambient.mp3'), 'fake-mp3')
+    await writeFile(path.join(capture, 'scene/manifest.json'), JSON.stringify([{ url: 'https://smoke.test/sfx/ambient.mp3', kind: 'audio', route: 1, file: 'scene/assets/smoke.test/sfx/ambient.mp3', bytes: 8 }]))
 
     // ---------- capture.mjs against a local page with scroll reveals (needs a browser) ----------
     if (canLaunchBrowser()) {
@@ -146,6 +249,7 @@ async function main() {
     const app = path.join(tmp, 'app')
     await run('scaffold', NODE, ['scripts/scaffold.mjs', '--capture', capture, '--mirror', mirror, '--out', app, '--name', 'smoke-site', '--target', TARGET], SKILL, [app, 'Stylesheet: assets/site.css'])
     report(existsSync(path.join(app, T.publicDir, 'images/hero.png')) && !existsSync(path.join(app, T.publicDir, 'assets/site.js')), 'scaffold copies static files but not original JS bundle')
+    report(existsSync(path.join(app, T.srcDir, 'features/scene/scene.config.ts')) && existsSync(path.join(app, T.publicDir, 'reference/smoke.test/sfx/ambient.mp3')), 'scaffold adds features/scene and reference files')
     if (existsSync(path.join(app, T.htmlFile))) {
       const html = await readFile(path.join(app, T.htmlFile), 'utf8')
       const titleSource = TARGET === 'sveltekit' ? await readFile(path.join(app, 'src/routes/+layout.svelte'), 'utf8') : html
@@ -177,6 +281,11 @@ async function main() {
         const bad = spawnSync(NODE, ['scripts/check-architecture.mjs'], { cwd: app, encoding: 'utf8' })
         report(bad.status !== 0 && /Architecture violations/.test(bad.stderr), 'architecture lint rejects deep module imports', bad.stderr || bad.stdout)
         await writeFile(home, original)
+
+        // ---------- capture.mjs on a real three.js page (needs a browser and three from the app) ----------
+        if (TARGET === 'react-vite' && canLaunchBrowser() && existsSync(path.join(app, 'node_modules/three/build/three.module.js'))) {
+          await captureThreeFixture(tmp, app)
+        }
 
         // ---------- verify (needs a browser) ----------
         if (canLaunchBrowser()) {

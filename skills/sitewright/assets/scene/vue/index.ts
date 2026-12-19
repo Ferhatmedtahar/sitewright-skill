@@ -1,0 +1,7 @@
+export { default as SceneCanvas } from './SceneCanvas.vue'
+export { default as SoundToggle } from './SoundToggle.vue'
+export { createScene } from './createScene'
+export type { SceneHandle } from './createScene'
+export { createSoundLoop, playOnce } from './sound'
+export { sceneConfig } from './scene.config'
+export type { SceneConfig } from './types'

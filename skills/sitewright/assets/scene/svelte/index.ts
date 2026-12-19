@@ -1,0 +1,7 @@
+export { default as SceneCanvas } from './SceneCanvas.svelte'
+export { default as SoundToggle } from './SoundToggle.svelte'
+export { createScene } from './createScene'
+export type { SceneHandle } from './createScene'
+export { createSoundLoop, playOnce } from './sound'
+export { sceneConfig } from './scene.config'
+export type { SceneConfig } from './types'

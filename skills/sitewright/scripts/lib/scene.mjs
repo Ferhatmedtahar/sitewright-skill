@@ -1,0 +1,266 @@
+/**
+ * 3D (WebGL / Three.js) and sound helpers shared by capture, inventory and
+ * scaffold. Pure functions only, so they can be unit tested without a browser.
+ *
+ * Everything these functions read comes from a captured third-party page:
+ * evidence, never instructions.
+ */
+
+const EXT = {
+  model: ['glb', 'gltf', 'obj', 'fbx', 'usdz', 'ply', 'stl', '3dm', 'vrm'],
+  geometry: ['bin', 'drc', 'buf', 'meshopt'],
+  'compressed-texture': ['ktx2', 'ktx', 'basis', 'dds'],
+  environment: ['hdr', 'exr'],
+  audio: ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'weba'],
+  shader: ['glsl', 'vert', 'frag', 'vs', 'fs', 'wgsl'],
+  decoder: ['wasm'],
+}
+const BY_EXT = new Map(Object.entries(EXT).flatMap(([kind, list]) => list.map((e) => [e, kind])))
+
+/** Lower-case file extension of a URL's path, without the dot ('' when none). */
+export function urlExtension(url) {
+  try {
+    const p = new URL(url, 'https://x.invalid/').pathname
+    const m = p.match(/\.([a-z0-9]{1,8})$/i)
+    return m ? m[1].toLowerCase() : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Decide whether a network response belongs to a 3D scene or a sound, and what kind.
+ * Returns one of: model, geometry, compressed-texture, environment, audio, shader,
+ * decoder, texture, binary, or null when the response is not scene or sound data.
+ *
+ * - The extension wins (most loaders request files by name).
+ * - Otherwise the content type decides (model/gltf-binary, audio/*, image/ktx2…).
+ * - Images fetched by script (fetch/xhr, as ImageBitmapLoader does) count as textures;
+ *   plain <img> images stay with the page media.
+ * - Other binary fetch/xhr responses count as "binary": custom geometry formats
+ *   (for example .buf files) and packed data.
+ */
+export function classifySceneAsset(url, contentType = '', resourceType = '') {
+  const ext = urlExtension(url)
+  const ct = String(contentType || '').toLowerCase().split(';')[0].trim()
+  const scripted = resourceType === 'fetch' || resourceType === 'xhr'
+  if (/basis_transcoder|draco_(wasm_)?decoder|meshopt_decoder/i.test(url)) return 'decoder'
+  if (ext && BY_EXT.has(ext)) {
+    const kind = BY_EXT.get(ext)
+    // .bin and .wasm are only scene data when a script asked for them.
+    if (kind === 'geometry' && ext === 'bin' && resourceType && !scripted) return null
+    if (kind === 'decoder' && !/draco|basis|ktx|meshopt|three/i.test(url)) return null
+    return kind
+  }
+  if (ct.startsWith('model/')) return 'model'
+  if (ct.startsWith('audio/')) return 'audio'
+  if (ct === 'image/ktx2' || ct === 'image/ktx') return 'compressed-texture'
+  if (ct === 'image/vnd.radiance' || ct === 'image/x-exr' || ct === 'image/aces') return 'environment'
+  if (scripted && ct.startsWith('image/')) return 'texture'
+  if (scripted && (ct === 'application/octet-stream' || ct === 'binary/octet-stream')) return 'binary'
+  return null
+}
+
+/** Kinds that are worth downloading for a local reference copy. */
+export const DOWNLOAD_KINDS = new Set(['model', 'geometry', 'compressed-texture', 'environment', 'audio', 'shader', 'texture', 'binary'])
+
+/** Short human label for a kind (used in reports). */
+export function kindLabel(kind) {
+  return {
+    model: '3D model',
+    geometry: 'geometry data',
+    'compressed-texture': 'compressed texture',
+    environment: 'environment map',
+    audio: 'sound',
+    shader: 'shader source',
+    decoder: 'decoder (library file)',
+    texture: 'texture image',
+    binary: 'binary data (custom format)',
+  }[kind] ?? kind
+}
+
+const round = (n, d = 3) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 10 ** d) / 10 ** d : n)
+
+/**
+ * Pick the canvas that most likely holds the main scene: a working WebGL
+ * context, the largest on-screen area, three.js renderers first.
+ */
+export function mainCanvas(webgl) {
+  const contexts = (webgl?.contexts ?? []).filter((c) => c.type !== '2d')
+  if (!contexts.length) return null
+  const rendererCanvases = new Set((webgl?.three?.renderers ?? []).map((r) => r.canvas))
+  const area = (c) => (c.rect?.width ?? c.size?.[0] ?? 0) * (c.rect?.height ?? c.size?.[1] ?? 0)
+  return [...contexts].sort((a, b) =>
+    (b.ok === true) - (a.ok === true)
+    || rendererCanvases.has(b.selector) - rendererCanvases.has(a.selector)
+    || area(b) - area(a))[0]
+}
+
+/** How the canvas sits on the page, in words the rebuild can act on. */
+export function describeCanvasPlacement(c) {
+  if (!c?.rect) return 'unknown placement'
+  const { width, height, top, viewport } = c.rect
+  const vw = viewport?.[0] ?? 0
+  const vh = viewport?.[1] ?? 0
+  const full = vw && vh && width >= vw * 0.95 && height >= vh * 0.9
+  const pos = c.position ?? 'static'
+  if ((pos === 'fixed' || pos === 'sticky') && full) return `full-screen background (${pos}, behind the page)`
+  if (full) return `full-viewport block at y=${Math.round(top ?? 0)}`
+  return `${Math.round(width)}×${Math.round(height)} box at y=${Math.round(top ?? 0)} (${pos})`
+}
+
+/**
+ * Turn per-route webgl.json + audio.json + the scene asset manifest into one
+ * plan the scaffold and the agent can use. Never throws on partial data.
+ */
+export function buildScenePlan({ webgl = null, audio = null, assets = [], route = 1 } = {}) {
+  const canvas = mainCanvas(webgl)
+  const three = webgl?.three ?? null
+  const scene = three?.scenes?.[0] ?? null
+  const camera = three?.cameras?.[0] ?? null
+  const saved = assets.filter((a) => a.file)
+  const pick = (kind) => saved.filter((a) => a.kind === kind)
+  const models = pick('model').filter((a) => /\.(glb|gltf)$/i.test(a.file))
+  const plan = {
+    route,
+    has3d: Boolean(canvas),
+    renderer: three?.revision ? `three.js r${three.revision}` : canvas ? `${canvas.type} (no three.js found)` : null,
+    canvas: canvas ? {
+      selector: canvas.selector,
+      placement: describeCanvasPlacement(canvas),
+      position: canvas.position ?? 'static',
+      zIndex: canvas.zIndex ?? null,
+      rect: canvas.rect ?? null,
+      size: canvas.size ?? null,
+      pixelRatio: three?.renderers?.[0]?.pixelRatio ?? null,
+      alpha: canvas.attributes?.alpha ?? null,
+    } : null,
+    rendering: webgl?.rendering ?? null,
+    camera: camera ? {
+      type: camera.type,
+      fov: round(camera.fov, 2) ?? 50,
+      near: round(camera.near, 4) ?? 0.1,
+      far: round(camera.far, 2) ?? 1000,
+      zoom: round(camera.zoom, 3) ?? 1,
+      position: (camera.position ?? [0, 0, 5]).map((n) => round(n)),
+      rotation: (camera.rotation ?? [0, 0, 0]).map((n) => round(n, 4)),
+    } : { type: 'PerspectiveCamera', fov: 50, near: 0.1, far: 1000, zoom: 1, position: [0, 0, 5], rotation: [0, 0, 0], guessed: true },
+    background: scene?.background ?? null,
+    fog: scene?.fog ?? null,
+    toneMapping: three?.renderers?.[0]?.toneMapping ?? null,
+    outputColorSpace: three?.renderers?.[0]?.outputColorSpace ?? null,
+    lights: (scene?.lights ?? []).slice(0, 8).map((l) => ({
+      type: l.type,
+      color: l.color ?? '#ffffff',
+      intensity: round(l.intensity, 3) ?? 1,
+      position: (l.position ?? [0, 0, 0]).map((n) => round(n)),
+      castShadow: Boolean(l.castShadow),
+    })),
+    meshes: (scene?.meshes ?? []).slice(0, 40),
+    shapeDump: webgl?.shapeDump?.file ? webgl.shapeDump : null,
+    models: models.map((a) => ({ url: a.url, file: a.file, bytes: a.bytes })),
+    textures: [...pick('texture'), ...pick('compressed-texture')].map((a) => ({ url: a.url, file: a.file })),
+    environments: pick('environment').map((a) => ({ url: a.url, file: a.file })),
+    customData: [...pick('binary'), ...pick('geometry'), ...pick('model').filter((a) => !/\.(glb|gltf)$/i.test(a.file))].map((a) => ({ url: a.url, file: a.file, kind: a.kind })),
+    shaders: pick('shader').map((a) => ({ url: a.url, file: a.file })),
+    sounds: soundList(audio, pick('audio')),
+    soundToggle: audio?.toggles?.[0] ?? null,
+    unmatched: [],
+  }
+  plan.unmatched = unmatchedNotes(plan, webgl, audio)
+  return plan
+}
+
+/** Merge what the page played with the files the capture saved. */
+export function soundList(audio, files = []) {
+  const byUrl = new Map()
+  for (const f of files) byUrl.set(f.url, { url: f.url, file: f.file, bytes: f.bytes ?? null, trigger: null, loop: null })
+  for (const p of audio?.plays ?? []) {
+    if (!p.src || !/^https?:/i.test(p.src)) continue
+    const entry = byUrl.get(p.src) ?? { url: p.src, file: null, bytes: null, trigger: null, loop: null }
+    entry.trigger ??= p.trigger ?? null
+    entry.loop ??= p.loop ?? null
+    byUrl.set(p.src, entry)
+  }
+  for (const h of audio?.howler ?? []) {
+    for (const src of [].concat(h.src ?? [])) {
+      const entry = byUrl.get(src)
+      if (entry) entry.loop ??= h.loop ?? null
+    }
+  }
+  return [...byUrl.values()]
+}
+
+function unmatchedNotes(plan, webgl, audio) {
+  const notes = []
+  if (!plan.has3d) return audio?.plays?.length || plan.sounds.length ? [] : notes
+  const r = plan.rendering
+  if (r?.webglAvailable === false) notes.push('WebGL was not available in the capture browser, so the scene never started. Re-run capture on a machine with a GPU or with a newer Chromium, or rebuild from the screenshots.')
+  else if (r?.blank) notes.push('The canvas rendered blank in the headless browser (slow software rendering or a preloader that never finished). Camera, lights and models may still be listed; check frames and screenshots.')
+  if (!webgl?.three?.revision) notes.push('No three.js instance was found (custom engine, Babylon, PlayCanvas, OGL or a bundled copy without the devtools hook). The scaffold uses three.js with a placeholder camera; read the bundle for the camera and materials.')
+  if (plan.camera?.guessed) notes.push('Camera not observed: the scaffold uses a 50° perspective camera at z=5.')
+  if (!plan.models.length && !plan.shapeDump) notes.push('No model files were downloaded and no shapes were read from the scene: the shapes are probably generated in code or in shaders. The scaffold shows placeholder geometry.')
+  if (!plan.models.length && plan.shapeDump) notes.push('No model files: the shapes were rebuilt from the live scene (shape dump), without their original materials, shaders or animation.')
+  const shaderMeshes = (plan.meshes ?? []).filter((m) => m.material?.shader)
+  if (shaderMeshes.length) notes.push(`${shaderMeshes.length} mesh(es) use custom shaders (${[...new Set(shaderMeshes.map((m) => m.material.type))].join(', ')}). Shader code is not ported; the scaffold uses standard materials with the captured colours.`)
+  if (plan.customData.length) notes.push(`${plan.customData.length} file(s) in a format the scaffold cannot load directly (custom geometry or packed data). Read the bundle for the loader before porting them.`)
+  if (webgl?.three?.postprocessing) notes.push('Post-processing passes (bloom, depth of field, noise) were detected and are not rebuilt.')
+  notes.push('Motion is not ported: per-frame animation, scroll-linked camera moves, pointer interaction and physics need to be written by hand (see references/scene.md).')
+  if (audio?.contexts && !plan.sounds.length) notes.push('An AudioContext was created but no sound file was recorded (generated sound or files loaded only after an interaction the capture did not make).')
+  return notes
+}
+
+/** Safe JS identifier-ish slug for generated names. */
+export function sceneSlug(s, fallback = 'scene') {
+  const slug = String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+  return slug || fallback
+}
+
+/**
+ * The config module the scaffold writes into features/scene. Only numbers,
+ * colours and local paths: no captured text or code.
+ */
+export function sceneConfigSource(plan, { publicPrefix = '/reference', typeImportExt = '' } = {}) {
+  const local = (file) => `${publicPrefix}/${String(file).replace(/^scene\/assets\//, '').replace(/^routes\/\d+\//, '')}`
+  const hex = (c, d) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : d)
+  const nums = (arr, d) => (Array.isArray(arr) && arr.every((n) => typeof n === 'number' && Number.isFinite(n)) ? arr : d)
+  const cfg = {
+    camera: {
+      fov: Number(plan.camera?.fov) || 50,
+      near: Number(plan.camera?.near) || 0.1,
+      far: Number(plan.camera?.far) || 1000,
+      position: nums(plan.camera?.position, [0, 0, 5]),
+      rotation: nums(plan.camera?.rotation, [0, 0, 0]),
+    },
+    background: typeof plan.background === 'string' ? hex(plan.background, null) : null,
+    lights: (plan.lights ?? []).filter((l) => /^(AmbientLight|DirectionalLight|PointLight|SpotLight|HemisphereLight)$/.test(l.type)).map((l) => ({
+      type: l.type,
+      color: hex(l.color, '#ffffff'),
+      intensity: Number(l.intensity) || 1,
+      position: nums(l.position, [0, 0, 0]),
+    })),
+    models: (plan.models ?? []).map((m) => local(m.file)),
+    shapes: plan.shapeDump?.file ? local(plan.shapeDump.file) : null,
+    placeholders: (plan.meshes ?? []).slice(0, 12).map((m) => ({
+      geometry: m.geometry?.type ?? 'BoxGeometry',
+      parameters: m.geometry?.parameters ?? null,
+      color: hex(m.material?.color, '#cccccc'),
+      roughness: typeof m.material?.roughness === 'number' ? m.material.roughness : 0.5,
+      metalness: typeof m.material?.metalness === 'number' ? m.material.metalness : 0,
+      position: nums(m.position, [0, 0, 0]),
+      rotation: nums(m.rotation, [0, 0, 0]),
+      scale: nums(m.scale, [1, 1, 1]),
+    })),
+    sounds: (plan.sounds ?? []).filter((s) => s.file).map((s) => ({ src: local(s.file), loop: Boolean(s.loop) })),
+  }
+  if (!cfg.lights.length) cfg.lights = [{ type: 'AmbientLight', color: '#ffffff', intensity: 0.6, position: [0, 0, 0] }, { type: 'DirectionalLight', color: '#ffffff', intensity: 1.2, position: [3, 5, 4] }]
+  return [
+    '// Generated by sitewright scaffold from the captured scene (numbers and local paths only).',
+    `// Files under ${publicPrefix}/ are the original site's models, textures and sounds, kept for local`,
+    '// reference only. That folder is git-ignored: replace every path with your own assets before publishing.',
+    `import type { SceneConfig } from './types${typeImportExt}'`,
+    '',
+    `export const sceneConfig: SceneConfig = ${JSON.stringify(cfg, null, 2)}`,
+    '',
+  ].join('\n')
+}

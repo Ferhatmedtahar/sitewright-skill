@@ -32,13 +32,14 @@ Use it when you want a page's design in your own project and describing it in wo
 - Pages where the look is the point: layout, spacing, fonts, colors, images, videos and text.
 - Animations that play as you scroll: fade-ins, slide-ins, looping logo strips, sticky sections, GSAP ScrollTrigger, Lenis smooth scrolling, Swiper carousels, Lottie animations and background videos.
 - React and Vue sites, where it can also read the component tree, and sites that publish source maps.
+- three.js scenes and site sounds, as a starting point. It records the camera, lights, shapes and colours, downloads the 3D models, textures and sound files, and gives you a 3D component and a sound on/off button to finish. See [3D scenes and sound](#3d-scenes-and-sound).
 
 **It does not rebuild:**
 
 - Servers, APIs, databases, logins or payments. Forms are rebuilt with a local fake submit.
 - Pages behind a login or paywall, or content the browser never received.
 - App-like behaviour with a lot of state, such as editors, dashboards, checkouts and multi-step forms.
-- 3D and canvas scenes (three.js, Spline, shaders). These are embedded or replaced with an image or video.
+- An exact copy of a 3D scene. Custom shaders, glow and blur effects, physics, and animation tied to scrolling or the mouse still need to be written by hand.
 - Sites you don't own or don't have permission to study. For those it uses placeholder logos, images and text.
 
 ## Install
@@ -83,7 +84,7 @@ If you don't name a framework, the agent uses the one your project already uses,
 
 | Step | What it does | What it writes |
 |---|---|---|
-| 1. Capture | Opens each page in headless Chromium and scrolls to the bottom with real mouse-wheel events, so lazy sections, animations and videos load. | Screenshots at 390, 768 and 1440 px wide, screenshots taken while scrolling, the page HTML, text and links, the component tree (React or Vue), how each element animates, video and image files, and which framework built the site. |
+| 1. Capture | Opens each page in headless Chromium and scrolls to the bottom with real mouse-wheel events, so lazy sections, animations and videos load. | Screenshots at 390, 768 and 1440 px wide, screenshots taken while scrolling, the page HTML, text and links, the component tree (React or Vue), how each element animates, video and image files, the 3D scene and sounds, and which framework built the site. |
 | 2. Inventory | Summarises the capture. | `INVENTORY.md`: pages, headings, sections, colors, fonts, breakpoints, animations, videos. |
 | 3. Plan | The agent writes the plan before any code. | `ARCHITECTURE.md`: pages, shared header and footer, sections, data, animations, and anything it had to guess. |
 | 4. Scaffold | Creates a starter project in your framework. | TypeScript, tests, an import-rule check, the original CSS, fonts and media copied in, and ready-made helpers for scroll animations and background videos. |
@@ -113,6 +114,25 @@ your-project/
 - **Keep `.sitewright/` while you work** on more pages of the same site. Delete it when you're done; capturing again recreates it.
 - **Commit `ARCHITECTURE.md`.** It explains how the rebuild is organised and what was guessed.
 - **The app gets one extra script**, `scripts/check-architecture.mjs` (Next.js also gets `scripts/preview.mjs` to serve its static build). The script's settings are in `package.json` under `"sitewright"`.
+
+## 3D scenes and sound
+
+When a page draws with WebGL, the capture waits for the scene to start and records:
+
+- where the canvas sits on the page and how big it is
+- the three.js camera, lights, background and every visible shape, with its geometry and colours
+- the shapes themselves, read from the running scene, so shapes built in code (with no model file to download) still come back
+- the 3D models, textures, environment maps and sound files the page downloads
+- which sounds play, and whether they start on load, on a click or on scroll. It presses a sound on/off button if the page has one.
+
+The scaffold then adds `features/scene` to your app: a `SceneCanvas` component (React Three Fiber for Next.js and React, plain three.js for Vue and SvelteKit) set up with the captured camera, lights and shapes, and a `SoundToggle` that keeps sound off until the visitor clicks it. `.sitewright/CAPTURE_NOTES.md` lists what it could not match, so you know what to finish by hand.
+
+Limits:
+
+- It is an approximation. Custom shaders, post-processing (glow, blur), physics and animation tied to scrolling or the mouse are not copied. The camera and shapes are where they were at the top of the page.
+- The headless browser renders 3D without a graphics card. Heavy scenes, or loaders that wait for every file, can stay blank. The capture says so in `webgl.json`, and you can retry with a longer `--scene-wait` or on a machine with a GPU.
+- Sites with their own WebGL engine, or another engine such as Babylon.js or PlayCanvas, are detected but get a plain three.js starting point.
+- **The downloaded models, textures and sounds belong to the site's owner.** They stay in `.sitewright/` and in `public/reference/`, which the scaffold adds to your `.gitignore`. Use them only as a local reference while you rebuild, and replace them with your own files (the paths are in `features/scene/scene.config.ts`) before you publish anything.
 
 ## How the code is organised
 
@@ -149,7 +169,7 @@ npm install && npm run dev
 node $SKILL/scripts/verify.mjs                                     # after the rebuild
 ```
 
-Capture options: `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos and images, `--reduced-motion` adds a screenshot with animations turned off.
+Capture options: `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos, images, models and sounds, `--reduced-motion` adds a screenshot with animations turned off, `--no-3d` skips the 3D pass, `--scene-wait 30000` gives a slow 3D scene more time to start, `--no-sound-toggle` leaves sound buttons alone. Scaffold option: `--no-scene` skips the 3D component and sound button.
 
 ## Questions
 
@@ -174,8 +194,9 @@ No. Only static files, media and CSS are copied. The behaviour is rewritten in y
 skills/sitewright/          the skill
 ├── SKILL.md                when to use it and the full workflow
 ├── scripts/                capture, mirror, inventory, scaffold, verify, check-architecture
-├── references/             guides: architecture, motion, recovery, testing, one per framework
-└── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
+├── references/             guides: architecture, motion, 3D and sound, recovery, testing, one per framework
+├── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
+└── assets/scene/           the 3D component and sound button added when a page has them
 site/                       a one-page site that presents the project (Vite)
 docs/brand/                 logo, colors, fonts (DESIGN.md)
 evals/evals.json            example prompts and the expected behaviour

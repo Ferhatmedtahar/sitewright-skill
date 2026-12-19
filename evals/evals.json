@@ -100,6 +100,19 @@
         "Refuses to rebuild the login page",
         "Offers a placeholder-branded structural rebuild in SvelteKit instead"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "My studio site at https://my-studio.example/ has a full-screen three.js background with floating shapes and an ambient sound you can turn on. Rebuild the landing page in Next.js and keep the 3D and the sound.",
+      "expected_output": "Captures the page (3D pass on by default), reads routes/1/webgl.json, scene-shapes.json, canvas-1.png and audio.json, notes in ARCHITECTURE.md where the canvas sits, what the scene contains and which parts are approximated, scaffolds with --target next so features/scene gets a React Three Fiber SceneCanvas and SoundToggle, mounts SceneCanvas as a fixed full-screen background behind the page, keeps sound off until a click, ports rotation or scroll motion by hand with useFrame, and tells the user that the files in public/reference/ are the original assets for local reference only and must be replaced before publishing.",
+      "files": [],
+      "expectations": [
+        "Uses webgl.json camera, lights and shapes instead of inventing a scene",
+        "Mounts SceneCanvas with the captured placement and z-index, in a 'use client' component",
+        "Keeps sound off until the visitor clicks SoundToggle",
+        "Lists what was approximated (shaders, post-processing, scroll-linked motion)",
+        "Does not commit public/reference/ and tells the user to replace those files before publishing"
+      ]
     }
   ]
 }

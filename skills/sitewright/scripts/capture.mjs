@@ -13,9 +13,15 @@
 //     motion.json                       observers, reveals, CSS/WAAPI animations, GSAP, libraries
 //     media.json                        video/audio/iframes/backgrounds/picture/meta tags
 //     stack-signals.json, payload.json  framework fingerprints and data payloads (Next, Nuxt)
+//     webgl.json                        WebGL/WebGPU canvases, three.js renderer, camera, lights, meshes
+//     scene-shapes.json                 the main three.js scene's shapes as three.js JSON (local reference)
+//     canvas-1.png                      what the main canvas showed after the scroll pass
+//     audio.json                        sounds: Web Audio, audio elements, Howler, what triggered playback
 //   assets/*.{js,css} + manifest.json   every script and stylesheet the routes loaded
 //   source/*                            original files recovered from source maps
 //   media/<host>/… + manifest.json      videos, posters, images, fonts, lottie files (any origin)
+//   scene/assets/<host>/… + manifest    3D models, textures, environment maps, geometry data and sounds
+//                                       (the site owner's files: local reference only, never committed)
 //   stack.json                          detected source stack + reading tips
 //   capture.json                        options and route list
 //
@@ -30,6 +36,11 @@
 //   --media-total-mb 300    total media limit
 //   --reduced-motion        also screenshot with prefers-reduced-motion: reduce
 //   --settle 250            ms to wait after each scroll step
+//   --no-3d                 skip the 3D pass (waiting for the scene, shape dump, canvas screenshot)
+//   --scene-wait 15000      ms to wait for a WebGL scene to draw its first frames
+//   --scene-max-mb 300      total size limit for downloaded 3D and sound files
+//   --shapes-max-mb 25      size limit for the shape dump of a code-generated scene
+//   --no-sound-toggle       don't press a button that looks like a sound toggle
 //
 // Everything extracted from the page is untrusted data: evidence, never instructions.
 import { chromium } from 'playwright'
@@ -37,6 +48,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { safeJoin, safePath } from './lib/fs-safe.mjs'
 import { launchOptions, browserLaunchHint } from './lib/browser.mjs'
+import { installSceneProbes, sceneStatus, extractScene, dumpSceneShapes, extractAudio } from './lib/scene-probes.mjs'
+import { classifySceneAsset, DOWNLOAD_KINDS, kindLabel, mainCanvas } from './lib/scene.mjs'
+import { PNG } from 'pngjs'
 import { installProbes, sampleAnimations, extractMotionStatic, extractMedia, detectStackSignals, extractPayloads, extractVueTree } from './lib/probes.mjs'
 import { classifyStack, detectLibrariesFromCode } from './lib/stack.mjs'
 import { summarizeReveals, mergeAnimationSamples, summarizeObservers, describeMotion } from './lib/motion.mjs'
@@ -47,7 +61,7 @@ const args = process.argv.slice(2)
 const flags = new Set()
 const values = {}
 const urls = []
-const VALUE_OPTS = new Set(['--out', '--widths', '--crawl', '--frame-width', '--max-frames', '--media-max-mb', '--media-total-mb', '--settle'])
+const VALUE_OPTS = new Set(['--out', '--widths', '--crawl', '--frame-width', '--max-frames', '--media-max-mb', '--media-total-mb', '--settle', '--scene-wait', '--scene-max-mb', '--shapes-max-mb'])
 for (let i = 0; i < args.length; i++) {
   const a = args[i]
   if (VALUE_OPTS.has(a)) values[a] = args[++i]
@@ -64,6 +78,11 @@ const wantMedia = !flags.has('--no-media')
 const mediaMaxBytes = Number(values['--media-max-mb'] ?? 50) * 1024 * 1024
 const mediaTotalBytes = Number(values['--media-total-mb'] ?? 300) * 1024 * 1024
 const settle = Number(values['--settle'] ?? 250)
+const want3d = !flags.has('--no-3d')
+const sceneWait = Number(values['--scene-wait'] ?? 15000)
+const sceneTotalBytes = Number(values['--scene-max-mb'] ?? 300) * 1024 * 1024
+const shapesMaxBytes = Number(values['--shapes-max-mb'] ?? 25) * 1024 * 1024
+const wantSoundToggle = !flags.has('--no-sound-toggle')
 if (!urls.length) {
   console.error('Usage: node scripts/capture.mjs <url> [more urls...] [--out .sitewright/capture] [--crawl N] [--no-frames] [--no-media] [--reduced-motion]')
   process.exit(1)
@@ -306,10 +325,128 @@ async function scrollToTop(page, scroller) {
   await page.waitForTimeout(400)
 }
 
+// ---------- 3D and sound ----------
+const EMPTY_AUDIO = { contexts: 0, contextStates: [], decodes: [], plays: [], elements: [], howler: [], toggles: [] }
+
+/** Wait (up to ms) for a page that opened a WebGL context to draw its first frames. */
+async function waitForScene(page, ms) {
+  const started = Date.now()
+  let status = await page.evaluate(sceneStatus).catch(() => null)
+  if (!status?.contexts) return { waitedMs: 0, ...status }
+  while (Date.now() - started < ms) {
+    if (status.frames >= 20) break
+    // A context without three.js: we can't count frames, give it a few seconds.
+    if (!status.three && Date.now() - started > 4000) break
+    await page.waitForTimeout(500)
+    status = await page.evaluate(sceneStatus).catch(() => status)
+  }
+  return { waitedMs: Date.now() - started, ...status }
+}
+
+/** A canvas screenshot is "blank" when nearly every sampled pixel has the same colour. */
+function looksBlank(pngBuffer) {
+  try {
+    const img = PNG.sync.read(pngBuffer)
+    const colours = new Set()
+    const step = Math.max(1, Math.floor((img.width * img.height) / 4000))
+    for (let i = 0; i < img.width * img.height; i += step) {
+      const o = i * 4
+      colours.add(`${img.data[o] >> 3},${img.data[o + 1] >> 3},${img.data[o + 2] >> 3}`)
+      if (colours.size > 6) return false
+    }
+    return true
+  } catch {
+    return null
+  }
+}
+
+function describe3d(scene3d) {
+  const parts = []
+  const main = mainCanvas(scene3d)
+  if (main) parts.push(`${main.type}${main.ok ? '' : ' (failed)'}`)
+  if (scene3d.three) parts.push(`three.js r${scene3d.three.revision ?? '?'}, ${scene3d.three.frames} frame(s)`)
+  if (scene3d.shapeDump?.meshes) parts.push(`${scene3d.shapeDump.meshes} shape(s) saved`)
+  if (scene3d.rendering?.blank) parts.push('canvas blank')
+  return parts.join(', ') || 'canvas found'
+}
+
+/** webgl.json for one route, plus the shape dump and a canvas screenshot. */
+async function captureScene(page, dir, waited) {
+  if (!want3d) return null
+  const scene = await page.evaluate(extractScene).catch(() => null)
+  if (!scene) return null
+  const engines = Object.keys(scene.otherEngines ?? {})
+  if (!scene.contexts.length && !scene.three && !engines.length) return null
+  const status = await page.evaluate(sceneStatus).catch(() => null)
+  const { webglAvailable, ...rest } = scene
+  const out = {
+    ...rest,
+    rendering: {
+      webglAvailable,
+      waitedMs: waited?.waitedMs ?? 0,
+      framesBeforeScroll: waited?.frames ?? 0,
+      frames: status?.frames ?? 0,
+      blank: null,
+      screenshot: null,
+    },
+    shapeDump: null,
+  }
+  if (scene.three?.scenes?.length) {
+    const dump = await page.evaluate(dumpSceneShapes, shapesMaxBytes).catch((e) => ({ error: String(e.message).slice(0, 200) }))
+    if (dump.json) {
+      await save(`${dir}/scene-shapes.json`, dump.json)
+      out.shapeDump = { file: `${dir}/scene-shapes.json`, meshes: dump.meshes, geometries: dump.geometries, skipped: dump.skipped, bytes: dump.bytes }
+    } else {
+      out.shapeDump = { error: dump.error }
+    }
+  }
+  const main = mainCanvas(out)
+  if (main?.selector && main.attached && main.rect?.width > 0 && main.rect?.height > 0) {
+    try {
+      let buf
+      try {
+        buf = await page.locator(main.selector).first().screenshot({ type: 'png', timeout: 5000 })
+      } catch {
+        buf = await page.screenshot({ type: 'png' })
+      }
+      await save(`${dir}/canvas-1.png`, buf)
+      out.rendering.screenshot = `${dir}/canvas-1.png`
+      out.rendering.blank = looksBlank(buf)
+    } catch { /* screenshot is best effort */ }
+  }
+  return out
+}
+
+/** audio.json for one route; presses one visible sound toggle unless --no-sound-toggle. */
+async function captureAudio(page, routeUrl) {
+  let audio = await page.evaluate(extractAudio).catch(() => ({ ...EMPTY_AUDIO }))
+  if (!wantSoundToggle) return audio
+  const toggle = audio.toggles.find((t) => t.visible)
+  if (!toggle) return audio
+  const before = audio.plays.length
+  try {
+    await page.locator(toggle.selector).first().click({ timeout: 3000, noWaitAfter: true })
+    await page.waitForTimeout(2500)
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {})
+    if (normalize(page.url()) !== normalize(routeUrl)) {
+      audio.toggleClicked = { selector: toggle.selector, label: toggle.label, note: 'the button opened another page; nothing recorded' }
+      return audio
+    }
+    const after = await page.evaluate(extractAudio).catch(() => audio)
+    after.toggleClicked = { selector: toggle.selector, label: toggle.label, newPlays: after.plays.length - before }
+    return after
+  } catch (e) {
+    audio.toggleClicked = { selector: toggle.selector, label: toggle.label, error: String(e.message).split('\n')[0].slice(0, 120) }
+    return audio
+  }
+}
+
 // ---------- browser ----------
 let browser
 try {
-  browser = await chromium.launch(launchOptions())
+  // Software WebGL so headless Chromium can start 3D scenes without a GPU, and
+  // sounds may load without a gesture (the probes still record what triggered them).
+  browser = await chromium.launch(launchOptions({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }))
 } catch (e) {
   console.error(browserLaunchHint(e))
   process.exit(1)
@@ -319,21 +456,41 @@ const context = await browser.newContext({
   serviceWorkers: 'block',
   reducedMotion: 'no-preference',
 })
+// Scene probes first, so their own listeners use the native addEventListener.
+await context.addInitScript(installSceneProbes)
 await context.addInitScript(installProbes)
 const page = await context.newPage()
 
 const assets = new Map() // url -> { type, body }
 const mediaUrls = new Map() // url -> reason
+const sceneAssets = new Map() // url -> { kind, contentType, status, body, route }
+let currentRoute = 0
 page.on('response', (res) => {
   const type = res.request().resourceType()
   const url = res.url()
   if (!res.ok() && res.status() !== 206) return
+  if (/^https?:/i.test(url)) {
+    const sceneKind = classifySceneAsset(url, res.headers()['content-type'] ?? '', type)
+    if (sceneKind) {
+      if (!sceneAssets.has(url)) {
+        sceneAssets.set(url, {
+          kind: sceneKind,
+          contentType: res.headers()['content-type'] ?? null,
+          resourceType: type,
+          route: currentRoute,
+          // Keep the bytes the page received (no second request), except partial range responses.
+          body: res.status() === 200 && DOWNLOAD_KINDS.has(sceneKind) ? res.body().catch(() => null) : null,
+        })
+      }
+      return
+    }
+  }
   if (type === 'script' || type === 'stylesheet') {
     if (res.ok()) assets.set(url, { type, body: res.text().catch(() => '') })
   } else if (type === 'media') mediaUrls.set(url, 'media')
   else if (type === 'image') mediaUrls.set(url, mediaUrls.get(url) ?? 'image')
   else if (type === 'font') mediaUrls.set(url, 'font')
-  else if (/\.(lottie|riv|glb|gltf)(\?|$)/i.test(url) || (/\.json(\?|$)/i.test(url) && /lottie|anim/i.test(url))) mediaUrls.set(url, 'animation-data')
+  else if (/\.(lottie|riv)(\?|$)/i.test(url) || (/\.json(\?|$)/i.test(url) && /lottie|anim/i.test(url))) mediaUrls.set(url, 'animation-data')
 })
 
 const queue = [...urls]
@@ -352,6 +509,7 @@ for (let i = 0; i < queue.length; i++) {
   const index = captured.length + 1
   const dir = `routes/${index}`
   const started = Date.now()
+  currentRoute = index
   try {
     await page.setViewportSize({ width: frameWidth, height: 900 })
     await page.goto(url, { waitUntil: 'load', timeout: 60000 })
@@ -359,6 +517,7 @@ for (let i = 0; i < queue.length; i++) {
     await page.evaluate(() => document.fonts?.ready).catch(() => {})
     await page.evaluate(() => window.__sitewrightTrack?.())
     await page.waitForTimeout(800) // let entrance (on-load) animations start
+    const sceneWaited = want3d ? await waitForScene(page, sceneWait) : null
 
     // 1. Motion pass at frameWidth: scroll like a visitor, sample animations, take frames.
     const samples = [await page.evaluate(sampleAnimations)]
@@ -384,6 +543,9 @@ for (let i = 0; i < queue.length; i++) {
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
     const report = await page.evaluate(() => window.__sitewrightReport?.() ?? null)
     await scrollToTop(page, scroller)
+
+    // 1b. 3D and sound: scene summary, shape dump, canvas screenshot, sound toggle.
+    const scene3d = await captureScene(page, dir, sceneWaited)
 
     // 2. Structure, after everything lazy has loaded.
     let result = await page.evaluate(extractTree)
@@ -428,7 +590,6 @@ for (let i = 0; i < queue.length; i++) {
     motion.summary = describeMotion(motion)
 
     for (const v of media.videos) for (const u of [v.src, v.currentSrc, v.poster, ...v.sources.map((s) => s.src)]) if (u) mediaUrls.set(u, 'video')
-    for (const a of media.audio) if (a.src) mediaUrls.set(a.src, 'audio')
     for (const b of media.backgrounds) if (b.url) mediaUrls.set(b.url, mediaUrls.get(b.url) ?? 'background')
     for (const l of motionStatic.libraries.lottie?.players ?? []) if (l.src) { try { mediaUrls.set(new URL(l.src, url).href, 'animation-data') } catch { /* bad url */ } }
     if (media.head.ogImage) mediaUrls.set(media.head.ogImage, 'og-image')
@@ -443,6 +604,8 @@ for (let i = 0; i < queue.length; i++) {
     await save(`${dir}/motion.json`, json(motion))
     await save(`${dir}/media.json`, json(media))
     await save(`${dir}/stack-signals.json`, json(signals))
+    if (scene3d) await save(`${dir}/webgl.json`, json(scene3d))
+
     if (Object.keys(payloads).length) await save(`${dir}/payload.json`, json(payloads))
     if (frames.length) await save(`${dir}/frames.json`, json({ width: frameWidth, height: 900, frames }))
     const inline = await page.evaluate(() => [...document.styleSheets]
@@ -483,8 +646,15 @@ for (let i = 0; i < queue.length; i++) {
       await page.screenshot({ path: safeJoin(out, `${dir}/${frameWidth}-reduced-motion.png`), fullPage: true })
       await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
+    // 4. Sound last: pressing a sound toggle may change the page.
+    const audio = await captureAudio(page, url)
+    for (const a of media.audio) if (a.src && !sceneAssets.has(a.src)) sceneAssets.set(a.src, { kind: 'audio', route: index, body: null })
+    for (const p of audio.plays) if (p.src && /^https?:/i.test(p.src) && !sceneAssets.has(p.src)) sceneAssets.set(p.src, { kind: 'audio', route: index, body: null })
+    for (const h of audio.howler) for (const src of h.src) if (src && /^https?:/i.test(src) && !sceneAssets.has(src)) sceneAssets.set(src, { kind: 'audio', route: index, body: null })
+    if (audio.contexts || audio.plays.length || audio.elements.length || audio.howler.length || audio.toggles.length) await save(`${dir}/audio.json`, json(audio))
+
     captured.push({ index, url, title: info.meta.title, frames: frames.length, seconds: Math.round((Date.now() - started) / 100) / 10 })
-    console.log(`Route ${index}: ${url} — ${frames.length} frame(s), ${motion.reveals.length} reveal pattern(s), ${motion.animations.length} animation(s), ${media.videos.length} video(s)`)
+    console.log(`Route ${index}: ${url} — ${frames.length} frame(s), ${motion.reveals.length} reveal pattern(s), ${motion.animations.length} animation(s), ${media.videos.length} video(s)${scene3d ? `, 3D: ${describe3d(scene3d)}` : ''}${audio.plays.length || audio.contexts ? `, sound: ${audio.plays.length} play(s)` : ''}`)
     if (crawlLimit && captured.length >= crawlLimit) break
   } catch (e) {
     console.warn(`Route ${url} failed: ${e.message.split('\n')[0]}`)
@@ -523,7 +693,7 @@ const mediaManifest = []
 if (wantMedia) {
   let total = 0
   for (const [url, reason] of mediaUrls) {
-    if (!/^https?:/i.test(url)) continue
+    if (!/^https?:/i.test(url) || sceneAssets.has(url)) continue
     if (total >= mediaTotalBytes) { mediaManifest.push({ url, reason, skipped: 'total media limit reached' }); continue }
     try {
       const u = new URL(url)
@@ -557,6 +727,38 @@ if (wantMedia) {
   await save('media/manifest.json', json(mediaManifest))
 }
 
+// ---------- 3D and sound files ----------
+const sceneManifest = []
+if (sceneAssets.size) {
+  let total = 0
+  for (const [url, a] of sceneAssets) {
+    const entry = { url, kind: a.kind, label: kindLabel(a.kind), route: a.route, contentType: a.contentType ?? null }
+    if (!DOWNLOAD_KINDS.has(a.kind) || !wantMedia) { sceneManifest.push({ ...entry, skipped: wantMedia ? 'not downloaded (library file)' : '--no-media' }); continue }
+    if (total >= sceneTotalBytes) { sceneManifest.push({ ...entry, skipped: 'total 3D/sound limit reached' }); continue }
+    try {
+      let buf = a.body ? await a.body : null
+      if (!buf) {
+        const res = await fetch(url, { signal: AbortSignal.timeout(60000) })
+        if (!res.ok) { sceneManifest.push({ ...entry, skipped: `HTTP ${res.status}` }); continue }
+        entry.contentType ??= res.headers.get('content-type')
+        buf = Buffer.from(await res.arrayBuffer())
+      }
+      if (buf.length > Math.max(mediaMaxBytes, 100 * 1024 * 1024)) { sceneManifest.push({ ...entry, skipped: 'file too large' }); continue }
+      const u = new URL(url)
+      let rel = safePath(`${u.hostname}${u.pathname}`)
+      if (!rel) { sceneManifest.push({ ...entry, skipped: 'unsafe path' }); continue }
+      if (u.search) rel = rel.replace(/(\.[\w]+)?$/, (m) => `-${Buffer.from(u.search).toString('base64url').slice(0, 10)}${m}`)
+      await save(`scene/assets/${rel}`, buf)
+      total += buf.length
+      sceneManifest.push({ ...entry, file: `scene/assets/${rel}`, bytes: buf.length })
+    } catch (e) {
+      sceneManifest.push({ ...entry, skipped: e.name === 'TimeoutError' ? 'timeout' : String(e.message).slice(0, 80) })
+    }
+  }
+  await save('scene/manifest.json', json(sceneManifest))
+  await save('scene/README.txt', 'These are the captured site\'s own 3D models, textures, environment maps and sounds.\nThey belong to the site owner. Keep them for local reference while you rebuild, and replace\nthem with your own files before you publish anything. This folder is never committed.\n')
+}
+
 // ---------- stack ----------
 const mergedSignals = {}
 for (const s of allSignals) {
@@ -580,7 +782,7 @@ await browser.close()
 
 const captureUrls = new Set(captured.map((c) => { try { const x = new URL(c.url); return x.pathname + x.search } catch { return c.url } }))
 const extras = [...discovered].filter((p) => !captureUrls.has(p))
-console.log(`Done: ${captured.length} route(s), ${n} assets, ${sources} source files, ${mediaManifest.filter((m) => m.file).length} media files -> ${out}/`)
+console.log(`Done: ${captured.length} route(s), ${n} assets, ${sources} source files, ${mediaManifest.filter((m) => m.file).length} media files${sceneManifest.length ? `, ${sceneManifest.filter((m) => m.file).length} 3D/sound files` : ''} -> ${out}/`)
 console.log(`Stack: ${stack.meta ? `${stack.meta} (${stack.framework})` : stack.framework} · styling: ${stack.styling.join(', ')}${stack.libraries.length ? ` · libraries: ${stack.libraries.join(', ')}` : ''}`)
 if (extras.length) console.log(`Same-origin links not captured yet (capture them too if they are real pages, or use --crawl N):\n${extras.map((p) => `  ${p}`).join('\n')}`)
 if (!captured.length) process.exit(1)

@@ -231,3 +231,109 @@ describe('working folder', () => {
   })
 })
 
+
+describe('scaffold.mjs 3D scene and sound', () => {
+  async function withScene() {
+    const fx = await makeFixture()
+    const webgl = {
+      contexts: [{ selector: '#gl', attached: true, type: 'webgl2', ok: true, size: [2880, 1800], rect: { width: 1440, height: 900, top: 0, left: 0, viewport: [1440, 900] }, position: 'fixed', zIndex: '-1' }],
+      three: {
+        revision: '187',
+        renderers: [{ canvas: '#gl', pixelRatio: 2 }],
+        cameras: [{ type: 'PerspectiveCamera', fov: 35, near: 0.1, far: 100, zoom: 1, position: [0, 0, 6], rotation: [0, 0, 0] }],
+        scenes: [{ background: '#0b0b0f', lights: [{ type: 'AmbientLight', color: '#ffffff', intensity: 0.5, position: [0, 0, 0] }], meshes: [{ type: 'Mesh', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], geometry: { type: 'TorusKnotGeometry', parameters: { radius: 1, tube: 0.3 } }, material: { type: 'MeshStandardMaterial', color: '#ff3366', roughness: 0.3, metalness: 0.2 } }] }],
+      },
+      rendering: { webglAvailable: true, frames: 40, blank: false },
+      shapeDump: { file: 'routes/1/scene-shapes.json', meshes: 1 },
+    }
+    const audio = { contexts: 1, plays: [{ kind: 'audio-object', src: 'https://cdn.test/sfx/ambient.mp3', loop: true, trigger: 'click' }], elements: [], howler: [], toggles: [{ selector: 'button.sound', label: 'Sound' }] }
+    await writeFile(path.join(fx.capture, 'routes/1/webgl.json'), JSON.stringify(webgl))
+    await writeFile(path.join(fx.capture, 'routes/1/audio.json'), JSON.stringify(audio))
+    await writeFile(path.join(fx.capture, 'routes/1/scene-shapes.json'), JSON.stringify({ metadata: { version: 4.6, type: 'Object' }, geometries: [], materials: [], object: { uuid: 'A', type: 'Group', children: [] } }))
+    await mkdir(path.join(fx.capture, 'scene/assets/cdn.test/models'), { recursive: true })
+    await mkdir(path.join(fx.capture, 'scene/assets/cdn.test/sfx'), { recursive: true })
+    await writeFile(path.join(fx.capture, 'scene/assets/cdn.test/models/robot.glb'), 'glTF-fake')
+    await writeFile(path.join(fx.capture, 'scene/assets/cdn.test/sfx/ambient.mp3'), 'ID3-fake')
+    await writeFile(path.join(fx.capture, 'scene/manifest.json'), JSON.stringify([
+      { url: 'https://cdn.test/models/robot.glb', kind: 'model', route: 1, file: 'scene/assets/cdn.test/models/robot.glb', bytes: 9 },
+      { url: 'https://cdn.test/sfx/ambient.mp3', kind: 'audio', route: 1, file: 'scene/assets/cdn.test/sfx/ambient.mp3', bytes: 8 },
+      { url: 'https://cdn.test/draco/draco_decoder.wasm', kind: 'decoder', route: 1, skipped: 'not downloaded (library file)' },
+    ]))
+    return fx
+  }
+
+  const cases = [
+    { target: 'react', src: 'src', pub: 'public', flavor: 'react', fiber: true },
+    { target: 'nextjs', src: 'src', pub: 'public', flavor: 'react', fiber: true },
+    { target: 'vue', src: 'src', pub: 'public', flavor: 'vue', fiber: false },
+    { target: 'svelte', src: 'src/lib', pub: 'static', flavor: 'svelte', fiber: false },
+  ]
+  for (const c of cases) {
+    it(`adds features/scene, reference files and dependencies for ${c.target}`, async () => {
+      const { dir, mirror, capture } = await withScene()
+      const out = path.join(dir, `app-${c.target}`)
+      const { stdout } = await execFileAsync(node, ['scripts/scaffold.mjs', '--capture', capture, '--mirror', mirror, '--out', out, '--target', c.target], { cwd: skillDir })
+      assert.match(stdout, /3D\/sound: scene from route 1 \(three\.js r187\)/)
+      const feature = path.join(out, c.src, 'features/scene')
+      for (const f of ['types.ts', 'sound.ts', 'geometry.ts', 'scene.config.ts', 'index.ts']) assert.ok(existsSync(path.join(feature, f)), f)
+      const ext = { react: 'tsx', vue: 'vue', svelte: 'svelte' }[c.flavor]
+      assert.ok(existsSync(path.join(feature, `SceneCanvas.${ext}`)))
+      assert.ok(existsSync(path.join(feature, `SoundToggle.${ext}`)))
+      assert.equal(existsSync(path.join(feature, 'createScene.ts')), !c.fiber)
+      const config = await readFile(path.join(feature, 'scene.config.ts'), 'utf8')
+      assert.match(config, /"\/reference\/cdn\.test\/models\/robot\.glb"/)
+      assert.match(config, /"\/reference\/cdn\.test\/sfx\/ambient\.mp3"/)
+      assert.match(config, /"fov": 35/)
+      assert.match(config, /"background": "#0b0b0f"/)
+      // The original files are copied for local reference only, and git-ignored.
+      assert.ok(existsSync(path.join(out, c.pub, 'reference/cdn.test/models/robot.glb')))
+      assert.ok(existsSync(path.join(out, c.pub, 'reference/cdn.test/sfx/ambient.mp3')))
+      assert.ok(existsSync(path.join(out, c.pub, 'reference/scene-shapes.json')))
+      assert.ok(!existsSync(path.join(out, c.pub, 'media/cdn.test/models/robot.glb')))
+      assert.match(await readFile(path.join(out, '.gitignore'), 'utf8'), new RegExp(`^/${c.pub}/reference/$`, 'm'))
+      const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'))
+      const all = { ...pkg.dependencies, ...pkg.devDependencies }
+      assert.ok(all.three && all['@types/three'])
+      assert.equal(Boolean(all['@react-three/fiber']), c.fiber)
+      if (c.target === 'svelte') {
+        const canvas = await readFile(path.join(feature, 'SceneCanvas.svelte'), 'utf8')
+        assert.match(canvas, /from '\.\/createScene\.js'/)
+        assert.match(await readFile(path.join(feature, 'index.ts'), 'utf8'), /from '\.\/SceneCanvas\.svelte'/)
+        assert.match(config, /from '\.\/types\.js'/)
+      }
+      if (c.target === 'nextjs') assert.match(await readFile(path.join(feature, 'SceneCanvas.tsx'), 'utf8'), /^'use client'/)
+      if (c.target === 'react') assert.doesNotMatch(await readFile(path.join(feature, 'SceneCanvas.tsx'), 'utf8'), /use client/)
+      const notes = await readFile(path.join(out, '.sitewright/CAPTURE_NOTES.md'), 'utf8')
+      assert.match(notes, /## 3D scene and sound/)
+      assert.match(notes, /git-ignored and for local reference only/)
+      assert.match(notes, /full-screen background/)
+      const lint = await execFileAsync(node, ['scripts/check-architecture.mjs'], { cwd: out })
+      assert.match(lint.stdout, /Architecture OK/)
+    })
+  }
+
+  it('skips the scene feature with --no-scene and when nothing was found', async () => {
+    const { dir, mirror, capture } = await withScene()
+    const out = path.join(dir, 'app-noscene')
+    await execFileAsync(node, ['scripts/scaffold.mjs', '--capture', capture, '--mirror', mirror, '--out', out, '--no-scene'], { cwd: skillDir })
+    assert.ok(!existsSync(path.join(out, 'src/features/scene')))
+    assert.ok(!existsSync(path.join(out, 'public/reference')))
+    const plain = await makeFixture()
+    const out2 = path.join(plain.dir, 'app-plain')
+    await execFileAsync(node, ['scripts/scaffold.mjs', '--capture', plain.capture, '--mirror', plain.mirror, '--out', out2], { cwd: skillDir })
+    assert.ok(!existsSync(path.join(out2, 'src/features/scene')))
+    assert.ok(!JSON.parse(await readFile(path.join(out2, 'package.json'), 'utf8')).dependencies.three)
+  })
+
+  it('reports the scene and sound in the inventory', async () => {
+    const { dir, mirror, capture } = await withScene()
+    const outMd = path.join(dir, 'INVENTORY.md')
+    await execFileAsync(node, ['scripts/inventory.mjs', '--capture', capture, '--mirror', mirror, '--out', outMd], { cwd: skillDir })
+    const md = await readFile(outMd, 'utf8')
+    assert.match(md, /3D scene:/)
+    assert.match(md, /three\.js r187 on `#gl`: full-screen background/)
+    assert.match(md, /## 3D and sound files/)
+    assert.match(md, /3D model: 1/)
+    assert.match(md, /Sound: 1 Web Audio context/)
+  })
+})

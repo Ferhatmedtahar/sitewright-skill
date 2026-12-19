@@ -7,6 +7,7 @@
 // CSS tokens/fonts/breakpoints, assets and source-map hints.
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { buildScenePlan, kindLabel } from './lib/scene.mjs'
 import { extractCssInfo, mergeCssInfo } from './lib/css.mjs'
 import { DEFAULTS, ensureWorkspace } from './lib/workspace.mjs'
 
@@ -136,7 +137,9 @@ for (const [i, dirName] of routeDirs.entries()) {
   const media = await readJson(path.join(dir, 'media.json'), null)
   const frames = await readJson(path.join(dir, 'frames.json'), null)
   const hasPayload = await exists(path.join(dir, 'payload.json'))
-  routes.push({ index: i + 1, dirName, url, meta, info, components, treeLines: tree ? tree.split('\n').length : 0, shots, motion, media, frames, hasPayload })
+  const webgl = await readJson(path.join(dir, 'webgl.json'), null)
+  const audio = await readJson(path.join(dir, 'audio.json'), null)
+  routes.push({ index: i + 1, dirName, url, meta, info, components, treeLines: tree ? tree.split('\n').length : 0, shots, motion, media, frames, hasPayload, webgl, audio })
 }
 
 // ---------- CSS ----------
@@ -218,6 +221,10 @@ for (const r of routes) {
 
 const stack = await readJson(path.join(captureDir, 'stack.json'), null)
 const mediaManifest = await readJson(path.join(captureDir, 'media', 'manifest.json'), [])
+const sceneManifest = await readJson(path.join(captureDir, 'scene', 'manifest.json'), [])
+for (const r of routes) {
+  r.scenePlan = r.webgl || r.audio ? buildScenePlan({ webgl: r.webgl, audio: r.audio, assets: sceneManifest.filter((m) => !m.route || m.route === r.index), route: r.index }) : null
+}
 
 const inventory = {
   generatedAt: new Date().toISOString(),
@@ -251,7 +258,9 @@ const inventory = {
       sticky: r.motion.sticky ?? [],
     } : null,
     media: r.media ? { videos: r.media.videos ?? [], iframes: r.media.iframes ?? [], backgrounds: (r.media.backgrounds ?? []).length, head: r.media.head ?? null } : null,
+    scene: r.scenePlan,
   })),
+  sceneFiles: sceneManifest,
   media: mediaManifest,
   components: { all: allComponents, sharedAcrossRoutes: sharedComponents, repeatedWithinRoute: repeatedPerRoute },
   css: { sources: cssSources, ...css },
@@ -316,6 +325,25 @@ else {
       if (v.length) md.push(`Videos: ${v.map((x) => `${(x.currentSrc || x.src || x.sources?.[0]?.src || '?').split('/').pop()}${x.autoplay ? ' autoplay' : ''}${x.loop ? ' loop' : ''}${x.muted ? ' muted' : ''}${x.poster ? ' +poster' : ''}`).join('; ')}`, '')
       const f = (r.media.iframes ?? []).filter((x) => x.src)
       if (f.length) md.push(`Embeds: ${f.map((x) => x.src).join(', ')}`, '')
+    }
+    if (r.scenePlan?.has3d) {
+      const p = r.scenePlan
+      md.push('3D scene:', '')
+      md.push(`- ${p.renderer ?? 'WebGL'} on \`${p.canvas?.selector ?? '?'}\`: ${p.canvas?.placement ?? 'unknown placement'}.`)
+      if (!p.camera.guessed) md.push(`- Camera: ${p.camera.type}, fov ${p.camera.fov}, position [${p.camera.position.join(', ')}], rotation [${p.camera.rotation.join(', ')}].`)
+      if (p.lights.length) md.push(`- Lights: ${p.lights.map((l) => `${l.type} ${l.color} × ${l.intensity}`).join('; ')}.`)
+      if (p.meshes.length) md.push(`- Meshes (${p.meshes.length} listed): ${p.meshes.slice(0, 6).map((m) => `${m.geometry?.type ?? m.type}${m.instances ? ` ×${m.instances}` : ''} / ${m.material?.type ?? '?'}${m.material?.color ? ` ${m.material.color}` : ''}`).join('; ')}${p.meshes.length > 6 ? '; …' : ''}.`)
+      md.push(`- Files: ${p.models.length} model(s), ${p.textures.length} texture(s), ${p.environments.length} environment map(s), ${p.customData.length} custom data file(s)${p.shapeDump ? `; ${p.shapeDump.meshes} shape(s) read from the live scene` : ''}.`)
+      for (const u of p.unmatched) md.push(`- Not matched: ${u}`)
+      md.push(`- Details: \`routes/${r.dirName}/webgl.json\`, screenshot \`routes/${r.dirName}/canvas-1.png\`.`, '')
+    }
+    if (r.audio && (r.audio.plays?.length || r.audio.contexts || r.audio.elements?.length || r.audio.howler?.length)) {
+      const a = r.audio
+      md.push(`Sound: ${a.contexts} Web Audio context(s), ${a.decodes?.length ?? 0} decoded sound(s), ${a.plays?.length ?? 0} play(s)${a.howler?.length ? `, ${a.howler.length} Howler sound(s)` : ''}${a.toggles?.length ? `; toggle \`${a.toggles[0].selector}\`` : ''}.`)
+      const triggers = {}
+      for (const pl of a.plays ?? []) triggers[pl.trigger] = (triggers[pl.trigger] ?? 0) + 1
+      if (Object.keys(triggers).length) md.push(`Plays by trigger: ${Object.entries(triggers).map(([k, v]) => `${k} ${v}`).join(', ')}. Details: \`routes/${r.dirName}/audio.json\`.`)
+      md.push('')
     }
     if (r.hasPayload) md.push(`Framework data payload: \`routes/${r.dirName}/payload.json\` (copy, props and image URLs).`, '')
   }
@@ -404,6 +432,14 @@ if (mediaManifest.length) {
   const byReason = {}
   for (const m of saved) byReason[m.reason] = (byReason[m.reason] ?? 0) + 1
   md.push(Object.entries(byReason).map(([k, v]) => `- ${k}: ${v}`).join('\n') || '_None._', '')
+}
+
+if (sceneManifest.length) {
+  const saved = sceneManifest.filter((m) => m.file)
+  md.push('## 3D and sound files', '', `${saved.length} file(s) saved under \`capture/scene/assets/\`${sceneManifest.length - saved.length ? `, ${sceneManifest.length - saved.length} not saved (see \`scene/manifest.json\`)` : ''}. They are the site owner's files: scaffold.mjs copies them to \`public/reference/\`, which is git-ignored, for local reference only. Replace them before publishing.`, '')
+  const byKind = {}
+  for (const m of sceneManifest) byKind[m.kind] = (byKind[m.kind] ?? 0) + 1
+  md.push(Object.entries(byKind).map(([k, v]) => `- ${kindLabel(k)}: ${v}`).join('\n'), '')
 }
 
 md.push('## Suggested next steps', '')

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
  * Playwright's own downloaded browser. The last case needs
  * `npx playwright install chromium` once.
  */
-export function launchOptions() {
+export function launchOptions({ args = [] } = {}) {
   const candidates = [
     process.env.CHROME_PATH,
     '/usr/bin/google-chrome',
@@ -15,7 +15,7 @@ export function launchOptions() {
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ].filter(Boolean)
   const found = candidates.find((p) => existsSync(p))
-  return found ? { executablePath: found } : {}
+  return { ...(found ? { executablePath: found } : {}), ...(args.length ? { args } : {}) }
 }
 
 export function browserLaunchHint(error) {

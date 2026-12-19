@@ -330,7 +330,7 @@ export function extractMotionStatic() {
   if (document.querySelector('.keen-slider')) libs.keenSlider = true
   const lottieEls = [...document.querySelectorAll('lottie-player, dotlottie-player, dotlottie-wc')]
   if (lottieEls.length || window.lottie || window.bodymovin) libs.lottie = { players: lottieEls.slice(0, 20).map((e) => ({ selector: sel(e), src: e.getAttribute('src') })) }
-  if (window.THREE) libs.three = { revision: window.THREE.REVISION || null }
+  if (window.THREE || window.__THREE__) libs.three = { revision: window.THREE?.REVISION || window.__THREE__ || null }
   const splines = [...document.querySelectorAll('spline-viewer')]
   if (splines.length) libs.spline = splines.map((e) => e.getAttribute('url'))
   if (window.anime) libs.anime = true

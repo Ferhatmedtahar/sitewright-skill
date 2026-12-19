@@ -1,0 +1,8 @@
+export { SceneCanvas } from './SceneCanvas'
+export type { SceneCanvasProps } from './SceneCanvas'
+export { SoundToggle } from './SoundToggle'
+export type { SoundToggleProps } from './SoundToggle'
+export { useSound } from './useSound'
+export { createSoundLoop, playOnce } from './sound'
+export { sceneConfig } from './scene.config'
+export type { SceneConfig } from './types'
