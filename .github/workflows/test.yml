@@ -1,0 +1,87 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: skills/sitewright/package-lock.json
+      - name: Install skill dependencies
+        working-directory: skills/sitewright
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for verification
+        if: runner.os == 'Linux'
+        working-directory: skills/sitewright
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium for verification
+        if: runner.os == 'macOS'
+        working-directory: skills/sitewright
+        run: npx playwright install chromium
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      - name: Smoke test
+        run: node tools/smoke_test.mjs
+        env:
+          CHROME_PATH: ${{ runner.os == 'macOS' && '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' || '' }}
+      - name: Package skill
+        run: python3 tools/package_skill.py
+
+  targets:
+    name: smoke · ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [next, vue-vite, sveltekit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: skills/sitewright/package-lock.json
+      - name: Install skill dependencies
+        working-directory: skills/sitewright
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for verification
+        working-directory: skills/sitewright
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test (${{ matrix.target }})
+        run: node tools/smoke_test.mjs
+        env:
+          SMOKE_TARGET: ${{ matrix.target }}
+
+
+  site:
+    name: showcase site build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install and build site/
+        working-directory: site
+        run: npm install --no-audit --no-fund && npm run build

@@ -1,0 +1,25 @@
+{
+  "name": "sitewright",
+  "description": "Turn any public landing, marketing or portfolio page into clean Next.js, React, Vue or SvelteKit code: scroll-aware capture (layout, copy, CSS, media, scroll animations), architecture plan, scaffold and visual verification.",
+  "version": "2.0.0",
+  "author": {
+    "name": "sitewright contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "landing-page",
+    "website",
+    "clone",
+    "reverse-engineering",
+    "nextjs",
+    "react",
+    "vue",
+    "svelte",
+    "sveltekit",
+    "vite",
+    "animations",
+    "scroll",
+    "playwright",
+    "agent-skill"
+  ]
+}
