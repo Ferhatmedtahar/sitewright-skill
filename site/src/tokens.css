@@ -1,0 +1,73 @@
+/* Copy of docs/brand/tokens.css — keep them in sync. */
+/*
+ * sitewright design tokens.
+ * Warm paper, ink and clay: calm like a well-made notebook, with one clear accent.
+ * Used by the showcase page (site/) and anything else that carries the brand.
+ */
+:root {
+  /* Paper & ink (light) */
+  --sw-paper: #f5f1ea;
+  --sw-paper-2: #ede6da;
+  --sw-paper-3: #e7ddcd;
+  --sw-ink: #1b1915;
+  --sw-ink-2: #4a453d;
+  --sw-muted: #6e675c;
+  --sw-line: #ddd5c7;
+
+  /* Accent: clay */
+  --sw-clay: #cf6a43;
+  --sw-clay-deep: #a9502e;
+  --sw-clay-soft: #f2d6c8;
+
+  /* Supporting */
+  --sw-moss: #56704f;
+  --sw-sky: #3e6a8a;
+  --sw-sun: #d9a441;
+
+  /* Night (dark surfaces, code blocks) */
+  --sw-night: #151310;
+  --sw-night-2: #1e1b17;
+  --sw-night-3: #2a2621;
+  --sw-night-line: #34302a;
+  --sw-night-text: #efe8dc;
+  --sw-night-muted: #a39b8e;
+
+  /* Type */
+  --sw-font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --sw-font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sw-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --sw-text-xs: 0.75rem;
+  --sw-text-sm: 0.875rem;
+  --sw-text-md: 1rem;
+  --sw-text-lg: 1.125rem;
+  --sw-text-xl: 1.375rem;
+  --sw-text-2xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  --sw-text-3xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+  --sw-leading-tight: 1.08;
+  --sw-leading-body: 1.6;
+
+  /* Space (4px grid) */
+  --sw-space-1: 4px;
+  --sw-space-2: 8px;
+  --sw-space-3: 12px;
+  --sw-space-4: 16px;
+  --sw-space-6: 24px;
+  --sw-space-8: 32px;
+  --sw-space-12: 48px;
+  --sw-space-16: 64px;
+  --sw-space-24: 96px;
+
+  /* Shape */
+  --sw-radius-sm: 8px;
+  --sw-radius-md: 14px;
+  --sw-radius-lg: 22px;
+  --sw-radius-pill: 999px;
+  --sw-shadow-card: 0 1px 0 rgb(27 25 21 / 0.04), 0 12px 32px -12px rgb(27 25 21 / 0.18);
+
+  /* Motion */
+  --sw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sw-duration-fast: 160ms;
+  --sw-duration: 420ms;
+  --sw-duration-slow: 700ms;
+  --sw-reveal-distance: 18px;
+}
