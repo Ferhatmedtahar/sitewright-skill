@@ -1,0 +1,8 @@
+node_modules
+dist
+.vite
+coverage
+*.local
+.DS_Store
+# sitewright working files (capture, mirror, reports)
+.sitewright/

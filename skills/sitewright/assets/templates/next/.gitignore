@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+.DS_Store
+# sitewright working files (capture, mirror, reports)
+.sitewright/

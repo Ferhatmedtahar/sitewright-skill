@@ -1,0 +1,35 @@
+/*
+ * Reveal-on-scroll defaults used by the motion feature.
+ * Replace these values with the ones in capture/routes/N/motion.json:
+ * the reveal pattern (what changes), transition duration/easing/delay and
+ * the point in the viewport where it fires (revealAt -> rootMargin).
+ */
+[data-reveal] {
+  --reveal-distance: 24px;
+  --reveal-duration: 600ms;
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-delay: 0ms;
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance), 0);
+}
+
+[data-reveal='shown'] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transition: none;
+  }
+  [data-reveal='hidden'] {
+    opacity: 1;
+    transform: none;
+  }
+}

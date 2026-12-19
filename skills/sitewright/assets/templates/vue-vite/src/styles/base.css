@@ -1,0 +1,5 @@
+/*
+ * App-level base rules only. The captured stylesheet already carries the
+ * original reset/preflight, so avoid duplicating resets here.
+ * Add rules here only when the capture has no matching rule.
+ */
