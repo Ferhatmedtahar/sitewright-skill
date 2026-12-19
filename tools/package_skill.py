@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Package the skill as a zip for upload (e.g. Claude skills, Agent Skills).
+
+  python3 tools/package_skill.py
+
+Writes dist/sitewright.zip containing skills/sitewright/ without node_modules,
+build output, evals results or OS junk.
+"""
+import os
+import sys
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILL = os.path.join(ROOT, "skills", "sitewright")
+DIST = os.path.join(ROOT, "dist")
+SKIP_DIRS = {"node_modules", "dist", "coverage", ".vite", "__pycache__", "results", ".DS_Store"}
+SKIP_FILES = {".DS_Store", ".env", ".env.local"}
+SKIP_REL_PREFIXES = {"evals/results"}
+SKIP_SUFFIXES = (".pyc", ".log")
+
+
+def package():
+    if not os.path.isdir(SKILL):
+        sys.exit(f"Skill directory not found: {SKILL}")
+    os.makedirs(DIST, exist_ok=True)
+    out = os.path.join(DIST, "sitewright.zip")
+    count = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for dirpath, dirnames, filenames in os.walk(SKILL):
+            rel_dir = os.path.relpath(dirpath, SKILL).replace(os.sep, "/")
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            if rel_dir != "." and any((rel_dir == p or rel_dir.startswith(p + "/")) for p in SKIP_REL_PREFIXES):
+                dirnames[:] = []
+                continue
+            for fn in sorted(filenames):
+                if fn in SKIP_FILES or fn.endswith(SKIP_SUFFIXES):
+                    continue
+                full = os.path.join(dirpath, fn)
+                rel = os.path.relpath(full, ROOT).replace(os.sep, "/")
+                z.write(full, rel)
+                count += 1
+    size_kb = os.path.getsize(out) / 1024
+    print(f"Wrote {out} ({count} files, {size_kb:.0f} KB)")
+
+
+if __name__ == "__main__":
+    package()
