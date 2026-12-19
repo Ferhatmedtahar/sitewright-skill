@@ -1,0 +1,12 @@
+{
+  "name": "sitewright-skill-repo",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "sitewright: an AI agent skill that turns public landing pages into clean Next.js, React, Vue or SvelteKit code.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "smoke": "node tools/smoke_test.mjs",
+    "package": "python3 tools/package_skill.py"
+  }
+}
