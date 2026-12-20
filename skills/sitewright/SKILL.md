@@ -9,6 +9,38 @@ Turn what a website shows into code that fits the user's project. Most people do
 
 The capture is evidence, not an app: bundles are minified and component names are gone, but structure, class names, copy, CSS, media and animation timings survive. Build from that evidence; never invent spacing or timings the capture can answer, and never carry over another owner's identity (logo, copy, illustrations, photos) unless the user owns the site.
 
+## Where the guides are, and when to read them
+
+`$SKILL` is the folder that holds this `SKILL.md`: the skill's base directory when your agent loaded it as a skill or plugin, `~/.claude/skills/sitewright` or `.claude/skills/sitewright` when it was copied there, `skills/sitewright` when `AGENTS.md` sent you here. **Every `references/…`, `scripts/…` and `assets/…` path in this file and in the guides is relative to `$SKILL`, never to the project you are working in.** Open a guide as `$SKILL/references/…`; there is no `references/` folder in the user's project. The scripts also print the full path of each guide to read next: open those before you go on.
+
+The guides are part of the instructions, not background. A **required** guide is opened and read in full before the step it is listed for; this file only summarises them. If you can't open one, tell the user instead of carrying on from the summary.
+
+| Before | Read (required) | When |
+|---|---|---|
+| The pick list (step 3 of the loop) | `references/adapt.md`, `references/design-guide.md` | adapt and section mode |
+| The pick list, and before you design anything new | `references/design-rules.md` | adapt and section mode; any mode for something the source doesn't have |
+| The inventory and the pick list, as soon as the capture reports 3D | `references/scene.md`, `references/threejs/README.md` | the capture printed `3D:`, or `.sitewright/capture/routes/*/webgl.json` or `.sitewright/SCENE.md` exists |
+| Writing any scene code | `references/threejs/fundamentals.md`, and `references/threejs/react-three-fiber.md` for `next` and `react-vite`, then the file `references/threejs/README.md` names for each step of the port | the page has 3D |
+| Reading bundles, data or hidden UI | `references/recovery.md`, and `references/vite-build.md` when `stack.json` says Vite | whenever `info.json`, the screenshots and the CSS don't answer a question |
+| Building any reveal, scroll effect or animation | `references/motion.md` | `motion.json` lists reveals or animations |
+| The plan for a new project (`scaffold.mjs`) | `references/architecture.md`, `references/frameworks/<target>.md` (`references/frameworks/next.md`, `references/frameworks/react-vite.md`, `references/frameworks/vue-vite.md`, `references/frameworks/sveltekit.md`) | new or empty projects, rebuild mode |
+| Writing tests and running verify | `references/testing.md` | every build |
+
+## Design rules (summary of `references/design-rules.md`)
+
+In adapt and section mode, and for anything you design new, follow these even when the captured site does the opposite. **In rebuild mode the source site's design wins** (copy it as it is), and **the user's own brand tokens and design system override these rules** in every mode.
+
+- No eyebrow labels above headlines. Declutter the hero: headline, one sentence at most, one action, the product's media.
+- A chosen typeface, not the AI or starter default (Inter, Roboto, Poppins, Geist, the system stack): one display face, one body face.
+- Three font sizes for the whole site, four at most, as tokens.
+- Full-screen imagery and video where the site has real media; spread the title, text and action across the grid instead of one centred block, and try two or three layouts.
+- A simple header: logo and links.
+- Reveal the hero text after the preloader (or once fonts load) with a strong ease out; a media switch (video / photo) for the hero background when both exist.
+- Icons from a library other than Lucide (Phosphor, Tabler, Heroicons…), one set. Accessibility first: contrast, focus, keyboard, labels, reduced motion.
+- No gradients (backgrounds, text, buttons). No hover effects that translate, rotate, scale or add shadow. No fully rounded radius unless the design tokens define one.
+
+`verify.mjs` reports what it can measure of these under "Design rules" in adapt mode.
+
 ## Modes: pick one before starting
 
 | Mode | Use when the user… | Result |
@@ -17,7 +49,7 @@ The capture is evidence, not an app: bundles are minified and component names ar
 | **section** | names one part: "just the pricing table", "their hero animation", a selector. | One section captured on its own and fitted into their page. |
 | **rebuild** | owns the site and wants it in another stack, or asks for an exact copy. | The whole site, faithful, verified against screenshots. |
 
-Details, checkpoints and how to fit an existing codebase: `references/adapt.md`. What to keep, change or drop and how to apply their brand: `references/design-guide.md`.
+Details, checkpoints and how to fit an existing codebase: `references/adapt.md`. What to keep, change or drop and how to apply their brand: `references/design-guide.md`. How the result must look: `references/design-rules.md`. All three are required reading in adapt and section mode (table above).
 
 ## Scope: say this up front when it matters
 
@@ -27,7 +59,7 @@ Works well on:
 - Pages where design, layout, animation, media and copy are the deliverable.
 - Scroll-driven pages: reveals, IntersectionObserver/MutationObserver effects, CSS keyframes, GSAP ScrollTrigger, Lenis, Swiper, Lottie, background videos, at each screen size.
 - Public React and Vue sites (component trees come out of the runtime), sites with readable bundles, source maps or exposed source.
-- three.js scenes and site sounds: camera, lights, models, shapes read from the live scene, particles and screen effects, mapped to evidence in `SCENE.md` (`references/scene.md`).
+- three.js scenes and site sounds: camera, lights, models, shapes read from the live scene, particles and screen effects, mapped to evidence in `SCENE.md` (required reading: `references/scene.md`).
 - Target projects: new ones (Next.js 16, React + Vite, Vue + Vite, SvelteKit templates) and the user's existing project in those or another framework (Astro, Nuxt, Remix, Angular: built into their structure, no template).
 
 Stops at:
@@ -44,9 +76,9 @@ You work as a planner with the user in charge. Keep a task list (your todo tool 
 
 1. **Understand**: mode, source pages or section, target project, what done means. "Make my landing like stripe.com" is adapt.
 2. **Scan both sides** (in parallel when you can): the user's project and the site. → step 1 below.
-3. **Pick list** ✋: fill `SECTIONS.md` with your recommendation per section (keep, change, drop, and why) and the brand questions their repo didn't answer. Send it in one message and wait. In rebuild mode skip to step 4: every section is kept.
-4. **Plan** ✋: `ARCHITECTURE.md` with the brand brief, token mapping, where each section goes in *their* layout, what it reuses, which existing files change and why, new dependencies, replaced content, and the tasks. Show the summary and wait for their yes before editing any existing file.
-5. **Build**: shared pieces first (tokens, fonts, motion helper), then one section per task; hand sections to subagents in parallel when your tools allow, each with a brief that stands alone (evidence paths, brand brief, target path, components to reuse, `references/adapt.md` rules).
+3. **Pick list** ✋: first read `references/adapt.md`, `references/design-guide.md` and `references/design-rules.md` (and `references/scene.md` + `references/threejs/README.md` when the page has 3D). Then fill `SECTIONS.md` with your recommendation per section (keep, change, drop, and why) and the brand questions their repo didn't answer. Send it in one message and wait. In rebuild mode skip to step 4: every section is kept.
+4. **Plan** ✋: `ARCHITECTURE.md` with the brand brief, the design rules block (`references/design-rules.md` → "Put them in the plan"), token mapping, where each section goes in *their* layout, what it reuses, which existing files change and why, new dependencies, replaced content, and the tasks. Show the summary and wait for their yes before editing any existing file.
+5. **Build**: shared pieces first (tokens, fonts, motion helper), then one section per task; hand sections to subagents in parallel when your tools allow, each with a brief that stands alone (evidence paths, brand brief, target path, components to reuse, and the full paths of `$SKILL/references/adapt.md` and `$SKILL/references/design-rules.md`, plus `$SKILL/references/motion.md` or `$SKILL/references/scene.md` when the section moves or has 3D, which the subagent reads before it starts).
 6. **Verify every screen size**: their checks, then `verify.mjs`, then a look at each width in the dev server. Fix and repeat.
 7. **Report** (step 7 below).
 - ✋ Anything outside the approved plan (a new dependency, a refactor, a config change, a delete) needs its own yes.
@@ -99,7 +131,7 @@ node $SKILL/scripts/mirror.mjs https://site.example/                 # rebuild m
 
 `capture.mjs` scrolls each page top to bottom like a visitor (wheel events, so smooth-scroll libraries react; inner scroll containers handled; waits for lazy content until the height stops growing), and records per route: full-page screenshots at 390/768/1440, **viewport frames while scrolling** (`frames/`), DOM, outline (`info.json`), React fiber or Vue component tree, **motion** (`motion.json`: reveals, observers, CSS/WAAPI animations, GSAP triggers, sticky elements, libraries), **media** (`media.json`: videos, embeds, background images, meta tags), framework data payloads, plus every JS/CSS asset, source-map sources, downloaded media files (`media/`) and the detected source stack (`stack.json`). Options: `--no-frames`, `--no-media`, `--reduced-motion`, `--widths`, `--max-frames`.
 
-**3D and sound.** When a page opens a WebGL or WebGPU context, capture waits for the scene to draw (up to `--scene-wait`, default 15 s) and writes `routes/N/webgl.json` (canvas placement, renderer settings, camera, lights, meshes with geometry type, parameters and material colours, textures), `routes/N/scene-shapes.json` (the main three.js scene's shapes as three.js JSON, which also covers shapes generated in code) and `routes/N/canvas-1.png`. Models, geometry data, textures, environment maps, shader files and sounds the page downloads go to `capture/scene/assets/` with `scene/manifest.json`. Sound use goes to `routes/N/audio.json` (Web Audio contexts, decoded sounds, audio elements, Howler, and what triggered each play: load, click, scroll); capture presses one button that looks like a sound toggle to hear what it starts (`--no-sound-toggle` to skip). Headless Chromium renders WebGL in software: slow scenes or preloaders may never finish, which `webgl.json` → `rendering` reports (`blank`, `frames`). When that happens, nothing real was captured: re-run with `--headed --scene-wait 60000` on a machine with a graphics card (a browser window opens and renders with the real GPU) before building the scene. `--no-3d` skips the 3D pass.
+**3D and sound.** When a page opens a WebGL or WebGPU context, capture waits for the scene to draw (up to `--scene-wait`, default 15 s) and writes `routes/N/webgl.json` (canvas placement, renderer settings, camera, lights, meshes with geometry type, parameters and material colours, textures), `routes/N/scene-shapes.json` (the main three.js scene's shapes as three.js JSON, which also covers shapes generated in code) and `routes/N/canvas-1.png`. Models, geometry data, textures, environment maps, shader files and sounds the page downloads go to `capture/scene/assets/` with `scene/manifest.json`. Sound use goes to `routes/N/audio.json` (Web Audio contexts, decoded sounds, audio elements, Howler, and what triggered each play: load, click, scroll); capture presses one button that looks like a sound toggle to hear what it starts (`--no-sound-toggle` to skip). Headless Chromium renders WebGL in software: slow scenes or preloaders may never finish, which `webgl.json` → `rendering` reports (`blank`, `frames`). When that happens, nothing real was captured: re-run with `--headed --scene-wait 60000` on a machine with a graphics card (a browser window opens and renders with the real GPU) before building the scene. `--no-3d` skips the 3D pass. **When a route line says `3D:`, read `references/scene.md` and `references/threejs/README.md` in full before you run the inventory (step 2)**: they decide what counts as evidence and what you may not invent.
 
 **Sections and screen sizes.** Capture also lists the page's bands top to bottom (`routes/N/sections.json`, a crop of each in `sections/`), reads the site's own CSS breakpoints (`breakpoints.json`) and scrolls the page again at one width per layout range, at most six (`motion/<width>.json`, `frames/<width>-NN.jpg`, `motion-by-width.json` says what moves at every size and what only at some). `--motion-widths 390,1024,1440` sets the widths; `--motion-widths none` turns it off. With `--section` (a CSS selector, `text:<heading>` or `band:N`), motion is limited to that section and `routes/N/section/` gets its HTML, a screenshot and its layout (`styles-<width>.json`: grid, flex, spacing, type, colours per element) at every width.
 
@@ -118,11 +150,11 @@ Read the evidence in this order (paths inside `.sitewright/`):
 1. `capture/source/` (source maps) and `routes/N/payload.json` (Next/Nuxt data) — original source and data when present.
 2. `routes/N/frames/*.jpg` then `routes/N/{390,768,1440}.png` — what a visitor sees while scrolling, then the final layout at each breakpoint.
 3. `routes/N/info.json` — exact copy, headings, links, buttons, images, inputs.
-4. `routes/N/motion.json` — how things move (start with `summary`). Guide: `references/motion.md`.
+4. `routes/N/motion.json` — how things move (start with `summary`). Read `references/motion.md` before building any of it.
 5. `routes/N/tree.txt` + `components.json` — component hierarchy and repeats (React fiber or Vue vnode tree).
 6. Captured CSS (`mirror/**/*.css`, `capture/assets/*.css`) — tokens, classes, hover states, keyframes.
 7. `routes/N/dom.html` — attributes, inline SVG.
-8. `capture/assets/*.js` — targeted searches only (`references/recovery.md`). Never read a minified bundle top to bottom.
+8. `capture/assets/*.js` — targeted searches only: read `references/recovery.md` first. Never read a minified bundle top to bottom.
 
 ### 3. Write `ARCHITECTURE.md` before any component
 
@@ -140,7 +172,7 @@ At the project root, next to `.sitewright/`. In **adapt and section mode** it ho
 - **3D and sound** (when `webgl.json` / `audio.json` exist): the filled map from `SCENE.md` (each visible element, its evidence, captured file / from scene data / user's asset / marked placeholder / not reproduced), where the canvas sits, which sounds play on which trigger. Mark every original model, texture and sound of a site the user doesn't own as a reference to replace before publishing.
 - **Open questions and guesses**, explicitly marked.
 
-The layers and rules for new projects: `references/architecture.md`. Target specifics: `references/frameworks/<target>.md`.
+For a new project, read `references/architecture.md` (layers and rules) and the target's guide (`references/frameworks/next.md`, `references/frameworks/react-vite.md`, `references/frameworks/vue-vite.md` or `references/frameworks/sveltekit.md`) before you write the plan. In adapt and section mode, add the design rules block from `references/design-rules.md` → "Put them in the plan".
 
 ### 4. Set up the project
 
@@ -170,28 +202,22 @@ components/ui/      generic primitives        components/layout/   the shell, on
 styles/             tokens.css, captured.css, base/globals.css
 ```
 
-- Start with the shell and the hardest section (the one with motion or interaction), verify it, then repeat section by section.
-- Keep captured class names and CSS; recreate the theme from tokens. Don't redesign. Port custom rules into component CSS only when it helps readability.
-- Copy text verbatim (any script, RTL, emoji). Typed data in the owning module's `data.ts`; image/video paths are the local `/…` and `/media/…` paths.
-- Motion: implement each pattern from `motion.json` through a feature with the captured values (`Reveal`/`use:reveal` class mode for class toggles, durations/easing/stagger from the capture, the original library only when the effect needs it). Reveal when scrolled into view like the original; respect `prefers-reduced-motion`. `references/motion.md` has the pattern table.
-- Multi-page sites: shell once in the layout; one route + screen per page; shared sections become module components; dynamic pages read typed data by param and prerender their params (Next `generateStaticParams`, SvelteKit `entries`).
-- 3D: follow "The rules for 3D" and "The step-by-step port" in `references/scene.md`: camera, then the captured models or shapes, then the environment, light, effects and motion, comparing with `canvas-1.png` and the frames after each step. Never replace a captured model or environment with shapes you made up. Keep sound off until the visitor turns it on.
+Before the first section, re-read the guides this build needs (table at the top): `references/design-rules.md` in adapt and section mode, `references/motion.md` when anything moves, `references/scene.md` and the three.js guides when there is 3D.
+
+- **Order**: shared pieces first (tokens, fonts, shell, motion helper), then the hardest section (the one with the most motion or interaction), verify it, then the rest. Independent sections can go to subagents in parallel; each brief names the guides it must read by full path.
+- **Adapt and section**: keep the original's structure, rhythm and motion choreography; use the user's tokens, fonts, components, copy and media (`references/design-guide.md` §3–4), and follow `references/design-rules.md` (no eyebrows, three or four font sizes, no gradients, no hover movement, and the rest) unless the user's brand says otherwise. No raw hex in components.
+- **Rebuild**: keep captured class names and CSS; recreate the theme from tokens; don't redesign (the source's design wins over the design rules). Copy text verbatim (any script, RTL, emoji). Port custom rules into component CSS only when it helps readability.
+- **Data**: typed data in the owning module's or section's `data.ts`; image and video paths are the local `/…` and `/media/…` paths.
+- **Motion**: implement each pattern from `motion.json` through a feature or their animation library with the captured values (`Reveal`/`use:reveal` class mode for class toggles, durations, easing and stagger from the capture, the original library only when the effect needs it), as `references/motion.md` maps them. **Build every size**: read `motion-by-width.json`; when motion differs by size, implement each variant (a desktop stagger that becomes a phone carousel, sticky only above a width). Respect `prefers-reduced-motion`.
+- **Multi-page sites**: shell once in the layout; one route + screen per page; shared sections become module components; dynamic pages read typed data by param and prerender their params (Next `generateStaticParams`, SvelteKit `entries`).
+- **3D**: follow "The rules for 3D" and "The step-by-step port" in `references/scene.md`, in order: camera, then the captured models or shapes, then the environment, light, effects and motion, comparing with `canvas-1.png` and the frames after each step. For each step open the three.js guide its row names (`references/threejs/loaders.md`, `references/threejs/geometry.md`, `references/threejs/lighting.md`, `references/threejs/materials.md`, `references/threejs/shaders.md`, `references/threejs/postprocessing.md`, `references/threejs/animation.md`, `references/threejs/performance.md`; `references/threejs/react-three-fiber.md` for the React targets). Never replace a captured model or environment with shapes you made up. Keep sound off until the visitor turns it on.
 - Delete template placeholders (`WelcomeSection`) once the real sections exist.
 
-- Start with shared pieces (tokens, fonts, shell), then the hardest section (the one with the most motion or interaction), verify it, then the rest. Independent sections can go to subagents in parallel.
-- **Adapt**: keep the original's structure, rhythm and motion choreography; use the user's tokens, fonts, components, copy and media (`references/design-guide.md` §3–4). No raw hex in components.
-- **Rebuild**: keep captured class names and CSS; recreate the theme from tokens; copy text verbatim (any script, RTL, emoji).
-- Typed data in the owning module's or section's `data.ts`; image/video paths are local.
-- Motion: implement each pattern from `motion.json` through a feature or their animation library with the captured values (`references/motion.md`). **Build every size**: read `motion-by-width.json`; when motion differs by size, implement each variant (a desktop stagger that becomes a phone carousel, sticky only above a width). Respect `prefers-reduced-motion`.
-- Multi-page sites: shell once in the layout; one route + screen per page; shared sections become module components; dynamic pages read typed data by param and prerender their params.
-- 3D: same as above. Code questions (loaders, materials, shaders, post-processing, React Three Fiber): `references/threejs/`.
-- Delete template placeholders (`WelcomeSection`) once the real sections exist.
-
-Bundle recovery (React/Vue/Svelte output, data, hidden UI, animations): `references/recovery.md`. How Vite builds affect what you see: `references/vite-build.md`.
+Bundle recovery (React/Vue/Svelte output, data, hidden UI, animations): read `references/recovery.md` first. How Vite builds affect what you see: `references/vite-build.md`.
 
 ### 6. Test and verify at every screen size
 
-- Tests for every interactive section and a smoke test per screen (`references/testing.md`), in their test setup when they have one.
+- Tests for every interactive section and a smoke test per screen, as `references/testing.md` says (read it before writing them), in their test setup when they have one.
 - In the app: their typecheck, lint, tests and build.
 - Then:
 
@@ -202,11 +228,11 @@ node $SKILL/scripts/verify.mjs --url http://localhost:3000 --paths 1=/   # a ser
 
 `verify.mjs` reruns the checks, serves the production build (`dist/`, `out/` or `build/`, from `package.json` → `"sitewright"`), scrolls each route like the capture did, screenshots it at 390/768/1440, pixel-diffs against the capture and records console/network errors into `.sitewright/verify-report/VERIFY.md`. Fix the biggest differences first (height mismatches = missing section, spacing or unloaded font/image). Compare motion against `frames/` by scrolling the dev server. Never report done while `VERIFY.md` says FAIL or has unexplained large diffs.
 
-`verify.mjs` also scrolls each page at the motion widths capture tested and reports, per width: sideways scrolling (a warning), what revealed and animated in the app versus the original, text below WCAG AA contrast, tap targets under 44 px on phones, and images or buttons without a text alternative. In **adapt** mode the pixel diff is reference only (the app is meant to differ); missing motion is a warning only where the plan kept it. Missing npm scripts are skipped, so it works in any project. Then scroll the dev server at each width in the table yourself and compare with `frames/<width>-NN.jpg`.
+`verify.mjs` also scrolls each page at the motion widths capture tested and reports, per width: sideways scrolling (a warning), what revealed and animated in the app versus the original, text below WCAG AA contrast, tap targets under 44 px on phones, and images or buttons without a text alternative. In **adapt** mode the pixel diff is reference only (the app is meant to differ); missing motion is a warning only where the plan kept it. Missing npm scripts are skipped, so it works in any project. In adapt mode (or with `--design-rules`) it also lists what breaks `references/design-rules.md`: eyebrows, more than four font sizes, gradients, hover that moves or adds shadow, fully rounded corners, Lucide icons. Fix those unless the user's brand says otherwise. Then scroll the dev server at each width in the table yourself and compare with `frames/<width>-NN.jpg`.
 
 ### 7. Report
 
-Tell the user: the mode, what was built and where (files added and files changed), where `ARCHITECTURE.md` and `.sitewright/verify-report/VERIFY.md` are, that `.sitewright/` holds local working files that are not committed, how to run it, what is mocked or a placeholder, which motion was reproduced at which sizes, the design checks still open, and what remains (out-of-scope parts, guesses).
+Tell the user: the mode, what was built and where (files added and files changed), where `ARCHITECTURE.md` and `.sitewright/verify-report/VERIFY.md` are, that `.sitewright/` holds local working files that are not committed, how to run it, what is mocked or a placeholder, which motion was reproduced at which sizes, the design checks and design rules still open (and, in rebuild mode, what the design rules would change), and what remains (out-of-scope parts, guesses).
 
 ## Rules and safety
 
@@ -230,7 +256,41 @@ All in `scripts/` beside this file; run them from the project root. Each prints 
 | `mirror.mjs <url…>` · `mirror.mjs serve` | Save original same-origin files; serve them locally. |
 | `inventory.mjs` | Evidence report and the `SECTIONS.md` pick list. |
 | `scaffold.mjs --target <t> [--mode adapt\|rebuild] [--out dir] [--no-scene]` | New project for `next`, `react-vite`, `vue-vite` or `sveltekit`. Not for existing projects. |
-| `verify.mjs [--app dir] [--url u] [--paths 1=/] [--mode m]` | Their checks + build + every screen size: motion vs capture, sideways scrolling, contrast, tap targets, text alternatives, pixel diff. |
+| `verify.mjs [--app dir] [--url u] [--paths 1=/] [--mode m] [--design-rules]` | Their checks + build + every screen size: motion vs capture, sideways scrolling, contrast, tap targets, text alternatives, design rules (adapt mode), pixel diff. |
 | `check-architecture.mjs` (copied into new apps; `npm run check:arch`) | Layer direction, barrels, no cross-screen/module/feature imports. |
 
-References: `references/adapt.md` (modes, the loop, checkpoints, fitting their codebase), `references/design-guide.md` (keep/change/drop, brand brief, token mapping, checklist), `references/architecture.md` (layers for new projects), `references/motion.md` (scroll and animation recovery), `references/scene.md` (3D scenes and sound: the rules, the step-by-step port), `references/threejs/` (three.js and React Three Fiber API, from CloudAI-X's threejs-skills, MIT), `references/recovery.md` (reading captures and bundles), `references/testing.md` (tests and verification), `references/vite-build.md` (build output model), `references/frameworks/next.md`, `references/frameworks/react-vite.md`, `references/frameworks/vue-vite.md`, `references/frameworks/sveltekit.md`.
+## Every guide in this skill
+
+All paths are relative to `$SKILL`. When to read each one: the table at the top.
+
+| Guide | What it covers |
+|---|---|
+| `references/adapt.md` | Modes, the loop, the checkpoints, fitting the user's codebase, one section |
+| `references/design-guide.md` | Keep, change or drop; brand brief; mapping the original's design onto theirs; accessibility checklist |
+| `references/design-rules.md` | How sitewright designs: no eyebrows, 3–4 font sizes, no gradients or hover movement, and the rest; who wins when rules disagree |
+| `references/architecture.md` | Layers and import rules for new projects |
+| `references/frameworks/next.md` | Next.js target |
+| `references/frameworks/react-vite.md` | React + Vite target |
+| `references/frameworks/vue-vite.md` | Vue + Vite target |
+| `references/frameworks/sveltekit.md` | SvelteKit target |
+| `references/motion.md` | Scroll and animation patterns, and how to rebuild each |
+| `references/scene.md` | 3D scenes and sound: the rules, the step-by-step port, ownership |
+| `references/threejs/README.md` | Which three.js guide to read at each step of a 3D port |
+| `references/threejs/fundamentals.md` | Renderer, camera, resize, frame loop |
+| `references/threejs/geometry.md` | Shapes, instancing, points and lines (particles, grids) |
+| `references/threejs/materials.md` | PBR values, transparency, emissive glow |
+| `references/threejs/lighting.md` | Lights, shadows, environment maps |
+| `references/threejs/textures.md` | Textures, colour spaces, render targets |
+| `references/threejs/loaders.md` | glTF (Draco, meshopt, KTX2), HDR and EXR, other formats |
+| `references/threejs/animation.md` | Animation clips, skinned and morph animation |
+| `references/threejs/shaders.md` | Porting custom shaders |
+| `references/threejs/postprocessing.md` | Bloom, lens flare, depth of field, grain, full-screen passes |
+| `references/threejs/interaction.md` | Pointer, camera controls, raycasting |
+| `references/threejs/performance.md` | Slow scenes, phones |
+| `references/threejs/react-three-fiber.md` | React Three Fiber, for the `next` and `react-vite` targets |
+| `references/threejs/asset-pipeline.md` | Making replacement models smaller |
+| `references/recovery.md` | Reading captures and minified bundles |
+| `references/vite-build.md` | How Vite builds shape what you see in a capture |
+| `references/testing.md` | Tests and verification |
+
+`references/threejs/` comes from CloudAI-X's [threejs-skills](https://github.com/CloudAI-X/threejs-skills) (MIT, licence in that folder). `tools/check_skill_refs.mjs` in the repository fails CI if this file names a guide that isn't in the skill folder, or if a guide in the folder is missing from this table.

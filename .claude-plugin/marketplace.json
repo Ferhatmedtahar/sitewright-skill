@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Adapt the sections you pick from any public landing, marketing or portfolio page into your own project (Next.js, React, Vue, SvelteKit or your existing codebase), or rebuild a site you own: scans the site and your repo, plans in your brand, asks before changing your files, and checks motion and layout at every screen size.",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "plugins": [
     {
       "name": "sitewright",
       "source": "./",
       "description": "Adapt the sections you pick from any public landing, marketing or portfolio page into your own project (Next.js, React, Vue, SvelteKit or your existing codebase), or rebuild a site you own: scans the site and your repo, plans in your brand, asks before changing your files, and checks motion and layout at every screen size.",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "category": "development",
       "keywords": [
         "landing-page",

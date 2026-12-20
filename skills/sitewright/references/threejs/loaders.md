@@ -1,4 +1,4 @@
-<!-- Copied from threejs-loaders/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-loaders/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Loading three.js assets: glTF with Draco, meshopt and KTX2 compression, other model formats, textures, HDR and EXR environments, progress, caching, cloning and disposal. Use when loading 3D models, textures or environment maps, or managing loading progress, on WebGL or with WebGPU and TSL.
 
@@ -493,7 +493,7 @@ function animate() { renderer.render(scene, camera); } renderer.setAnimationLoop
 
 ## See Also
 
-- `fundamentals.md` - renderer setup, resize handling and the app scaffold around loaded assets
-- `textures.md` and `materials.md` - texture properties and color spaces, and adjusting the materials loaded models come with
-- `asset-pipeline.md` - compressing and optimizing glTF files before they reach these loaders
-- `animation.md` - AnimationMixer, clips and skinned-mesh playback
+- `references/threejs/fundamentals.md` - renderer setup, resize handling and the app scaffold around loaded assets
+- `references/threejs/textures.md` and `references/threejs/materials.md` - texture properties and color spaces, and adjusting the materials loaded models come with
+- `references/threejs/asset-pipeline.md` - compressing and optimizing glTF files before they reach these loaders
+- `references/threejs/animation.md` - AnimationMixer, clips and skinned-mesh playback

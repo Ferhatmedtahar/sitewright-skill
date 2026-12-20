@@ -97,3 +97,113 @@ export function designChecks({ narrow = false, maxText = 400 } = {}) {
 
   return { width: vw, overflowX, wide: wide.map(({ selector, right, left }) => ({ selector, right, left })), texts, smallTargets, missingAlt, unlabeled }
 }
+
+/**
+ * At the current viewport: what `references/design-rules.md` asks to avoid.
+ * Raw findings; lib/design-rules.mjs turns them into advice. Self-contained.
+ */
+export function designRuleChecks({ max = 12 } = {}) {
+  const sel = (el) => {
+    if (el.id && /^[A-Za-z][\w-]*$/.test(el.id)) return `#${el.id}`
+    const parts = []
+    let node = el
+    for (let d = 0; node && node.nodeType === 1 && node !== document.body && d < 3; d++) {
+      let part = node.tagName.toLowerCase()
+      const cls = (node.getAttribute('class') || '').trim().split(/\s+/).filter((c) => c && /^[A-Za-z_-][\w-]*$/.test(c)).slice(0, 2)
+      if (cls.length) part += '.' + cls.join('.')
+      parts.unshift(part)
+      node = node.parentElement
+    }
+    return parts.join(' > ')
+  }
+  const shown = (el) => {
+    const cs = getComputedStyle(el)
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0
+  }
+  const textOf = (el) => (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ')
+
+  // Font sizes used by visible text (code excluded).
+  const sizes = {}
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const seen = new Set()
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent.trim().length < 2) continue
+    const el = n.parentElement
+    if (!el || seen.has(el) || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|CODE|PRE|KBD|SAMP)$/.test(el.tagName) || el.closest('pre, code, svg') || !shown(el)) continue
+    seen.add(el)
+    const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 2) / 2
+    if (!sizes[px]) sizes[px] = { count: 0, example: sel(el), text: n.textContent.trim().slice(0, 30) }
+    sizes[px].count++
+  }
+
+  // Eyebrows: a short, small label right before a heading.
+  const eyebrows = []
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    if (eyebrows.length >= max || !shown(h)) continue
+    let prev = h.previousElementSibling
+    if (!prev && h.parentElement && h.parentElement.firstElementChild === h) prev = h.parentElement.previousElementSibling
+    if (!prev || !shown(prev) || /^(H[1-6]|IMG|PICTURE|VIDEO|SVG|CANVAS|NAV|UL|OL|FORM|BUTTON)$/.test(prev.tagName) || prev.querySelector('img, svg, video, h1, h2, h3, a, button')) continue
+    const t = textOf(prev)
+    if (!t || t.length > 40 || t.split(' ').length > 6) continue
+    const hs = parseFloat(getComputedStyle(h).fontSize)
+    const ps = getComputedStyle(prev)
+    const small = parseFloat(ps.fontSize) <= hs * 0.6
+    const styled = ps.textTransform === 'uppercase' || parseFloat(ps.letterSpacing) > 0.5 || (ps.backgroundColor !== 'rgba(0, 0, 0, 0)' && ps.backgroundColor !== 'transparent')
+    if (small && (styled || t.length <= 24)) eyebrows.push({ selector: sel(prev), text: t, heading: textOf(h).slice(0, 40) })
+  }
+
+  // Gradients on visible elements.
+  const gradients = []
+  for (const el of document.querySelectorAll('body, body *')) {
+    if (gradients.length >= max) break
+    const cs = getComputedStyle(el)
+    const bg = cs.backgroundImage || ''
+    const border = cs.borderImageSource || ''
+    if (!/gradient\(/.test(bg) && !/gradient\(/.test(border)) continue
+    if (!shown(el)) continue
+    const isText = (cs.webkitBackgroundClip || cs.backgroundClip) === 'text'
+    const isButton = el.matches('button, [role=button], input[type=submit], input[type=button]') || (el.tagName === 'A' && /btn|button|cta/i.test(el.className || ''))
+    gradients.push({ selector: sel(el), kind: isText ? 'text' : isButton ? 'button' : /gradient\(/.test(border) ? 'border' : 'background' })
+  }
+
+  // Fully rounded corners on controls, tags and cards.
+  const fullRadius = []
+  for (const el of document.querySelectorAll('button, [role=button], a[href], input:not([type=hidden]), select, textarea, span, div, li, img, figure, article')) {
+    if (fullRadius.length >= max) break
+    const cs = getComputedStyle(el)
+    const radius = parseFloat(cs.borderTopLeftRadius)
+    if (!radius) continue
+    const r = el.getBoundingClientRect()
+    if (r.width < 12 || r.height < 12) continue
+    // A circle whose content is a picture (avatar) or a dot is fine.
+    if (Math.abs(r.width - r.height) < 2 && (el.tagName === 'IMG' || r.width <= 16)) continue
+    const painted = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || parseFloat(cs.borderTopWidth) > 0 || el.tagName === 'IMG'
+    if (painted && radius >= Math.min(r.width, r.height) / 2 - 1) fullRadius.push({ selector: sel(el), size: [Math.round(r.width), Math.round(r.height)], text: textOf(el).slice(0, 30) })
+  }
+
+  // Hover rules that move, turn, scale or add a shadow (same-origin stylesheets).
+  const hoverMotion = []
+  const moving = ['transform', 'translate', 'rotate', 'scale', 'box-shadow']
+  const visit = (rules) => {
+    for (const rule of rules) {
+      if (hoverMotion.length >= max) return
+      if (rule.cssRules && !rule.selectorText) { visit(rule.cssRules); continue }
+      if (!rule.selectorText || !/:hover/.test(rule.selectorText) || !rule.style) continue
+      for (const prop of moving) {
+        const v = rule.style.getPropertyValue(prop).trim()
+        if (v && v !== 'none' && v !== 'initial' && v !== 'unset') { hoverMotion.push({ selector: rule.selectorText.slice(0, 80), property: prop, value: v.slice(0, 60) }); break }
+      }
+      if (rule.cssRules?.length) visit(rule.cssRules)
+    }
+  }
+  for (const sheet of document.styleSheets) {
+    try { visit(sheet.cssRules) } catch { /* cross-origin sheet */ }
+  }
+
+  // Lucide icons (lucide-react, lucide-vue-next and lucide-svelte add these classes).
+  const lucide = document.querySelectorAll('svg.lucide, svg[class*="lucide-"]').length
+
+  return { width: document.documentElement.clientWidth, sizes, eyebrows, gradients, fullRadius, hoverMotion, lucide }
+}

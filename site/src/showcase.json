@@ -1,8 +1,102 @@
 {
   "examples": [
-    { "slot": 1, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
-    { "slot": 2, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
-    { "slot": 3, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } },
-    { "slot": 4, "title": null, "url": null, "target": null, "route": null, "verdict": null, "verifiedAt": null, "widths": [], "visual": [], "checks": [], "agent": { "tokens": null, "minutes": null, "model": null } }
+    {
+      "slug": "mobbin",
+      "title": "Mobbin",
+      "url": "https://mobbin.com/",
+      "kind": "rebuild",
+      "kindLabel": "Rebuild",
+      "target": "react-vite",
+      "prompts": "One-shot prompt",
+      "tools": [
+        { "id": "opencode", "label": "OpenCode" },
+        { "id": "deepseek", "label": "DeepSeek V4.1 Flash" }
+      ],
+      "note": "One-shot rebuild of mobbin.com captured and rebuilt with OpenCode and DeepSeek V4.1 Flash."
+    },
+    {
+      "slug": "neon",
+      "title": "Neon",
+      "url": "https://neon.com/",
+      "kind": "rebuild",
+      "kindLabel": "Rebuild",
+      "target": "react-vite",
+      "prompts": "One-shot prompt",
+      "tools": [
+        { "id": "opencode", "label": "OpenCode" },
+        { "id": "deepseek", "label": "DeepSeek V4.1 Flash" }
+      ],
+      "note": "One-shot rebuild of neon.com generated from a single prompt using OpenCode and DeepSeek V4.1 Flash."
+    },
+    {
+      "slug": "omegle",
+      "title": "Omegle",
+      "url": "https://www.omegle.com/",
+      "kind": "rebuild",
+      "kindLabel": "Rebuild",
+      "target": "react-vite",
+      "prompts": "One-shot prompt",
+      "tools": [
+        { "id": "opencode", "label": "OpenCode" },
+        { "id": "deepseek", "label": "DeepSeek V4.1 Flash" }
+      ],
+      "note": "One-shot rebuild of omegle.com built with OpenCode and DeepSeek V4.1 Flash."
+    },
+    {
+      "slug": "orbitly",
+      "title": "Orbitly",
+      "url": "https://resend.com/",
+      "kind": "adaptation",
+      "kindLabel": "Adaptation · Resend",
+      "target": "react-vite",
+      "prompts": "3 prompts",
+      "tools": [
+        { "id": "claude", "label": "Claude Code · Opus 5.5" },
+        { "id": "antigravity", "label": "Antigravity" }
+      ],
+      "note": "Adapted from resend.com into Orbitly across 3 prompts — new brand, copy, fonts, and a rotating 3D iPhone hero built with Claude Code (Opus 5.5) and Antigravity."
+    },
+    {
+      "slug": "simmerline",
+      "title": "Simmerline",
+      "url": "https://incident.io/",
+      "kind": "adaptation",
+      "kindLabel": "Adaptation · incident.io",
+      "target": "react-vite",
+      "prompts": "2 prompts · small assistance",
+      "tools": [
+        { "id": "claude", "label": "Claude Code · Opus 5.5" }
+      ],
+      "note": "Adapted from incident.io into Simmerline in 2 prompts with small manual assistance, using Claude Code (Opus 5.5) only."
+    },
+    {
+      "slug": "supabase",
+      "title": "Supabase",
+      "url": "https://supabase.com/",
+      "kind": "rebuild",
+      "kindLabel": "Rebuild",
+      "target": "react-vite",
+      "prompts": "One-shot prompt",
+      "tools": [
+        { "id": "opencode", "label": "OpenCode" },
+        { "id": "deepseek", "label": "DeepSeek V4.1 Flash" }
+      ],
+      "note": "One-shot rebuild of supabase.com generated with OpenCode and DeepSeek V4.1 Flash."
+    },
+    {
+      "slug": "lusion",
+      "title": "Lusion",
+      "url": "https://lusion.co/",
+      "kind": "attempt",
+      "kindLabel": "Attempt · 3D",
+      "target": "react-vite",
+      "prompts": "3 prompts",
+      "tools": [
+        { "id": "deepseek", "label": "DeepSeek" },
+        { "id": "gemini", "label": "Gemini" }
+      ],
+      "note": "An attempt tested in 3 prompts with DeepSeek and Gemini.",
+      "disclaimer": "Not an exact clone — parts of the exclusive 3D scenes, astronaut character animations, and detailed scroll motions break compared to lusion.co."
+    }
   ]
 }

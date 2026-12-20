@@ -1,4 +1,4 @@
-<!-- Copied from threejs-asset-pipeline/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-asset-pipeline/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Shrinking glTF assets for three.js with gltf-transform: inspect, validate and optimize commands, Draco, meshopt and quantization, KTX2, WebP and AVIF textures, the loader setup each output needs, and gltfjsx for React. Use when compressing, optimizing or validating 3D models before loading them.
 
@@ -233,6 +233,6 @@ scene.add(gltf.scene);
 
 ## See Also
 
-- `loaders.md` - the runtime side: loading progress, caching, cloning skinned models and disposal of what the pipeline produces.
-- `react-three-fiber.md` - the React app around a gltfjsx component: Canvas, useGLTF, Suspense and drei helpers.
-- `performance.md` - measuring what the pipeline bought: draw calls, GPU memory and renderer.info.
+- `references/threejs/loaders.md` - the runtime side: loading progress, caching, cloning skinned models and disposal of what the pipeline produces.
+- `references/threejs/react-three-fiber.md` - the React app around a gltfjsx component: Canvas, useGLTF, Suspense and drei helpers.
+- `references/threejs/performance.md` - measuring what the pipeline bought: draw calls, GPU memory and renderer.info.

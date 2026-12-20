@@ -52,13 +52,14 @@ node $SKILL/scripts/inventory.mjs                         # → INVENTORY.md + S
 
 ### 3. The pick list
 
-`SECTIONS.md` has one row per band of each page, with a crop of each. Fill **Recommend** and **Why** using `design-guide.md` (section 2), then send the user the list in plain words: section name, your recommendation, the one-line reason. Put the brand questions in the same message. Wait for their answers.
+`SECTIONS.md` has one row per band of each page, with a crop of each. Read `references/design-guide.md` and `references/design-rules.md` first. Fill **Recommend** and **Why** using `references/design-guide.md` (section 2) and say what the design rules change in each kept section, then send the user the list in plain words: section name, your recommendation, the one-line reason. Put the brand questions in the same message. Wait for their answers.
 
 ### 4. The plan
 
 Write `ARCHITECTURE.md` at the project root (the one sitewright file to commit). In adapt and section mode it holds:
 
-- **Brand brief** (`design-guide.md` section 3) and the **token mapping** (section 4).
+- **Brand brief** (`references/design-guide.md` section 3) and the **token mapping** (section 4).
+- **Design rules** block (`references/design-rules.md` → "Put them in the plan"): fonts, the three or four sizes, icon set, radius, header, hero layouts tried.
 - **Sections**: for each kept or changed section, its new name, where it goes (file path in *their* layout), which of their components it reuses, what changes from the original, its motion per screen size, and its data shape.
 - **Existing files to change**: path, what changes, why. Keep this list short.
 - **New shared pieces**: tokens, a motion helper, a font. Prefer what they already have: their animation library over a new one, their `Button` over a new one.
@@ -69,7 +70,7 @@ Write `ARCHITECTURE.md` at the project root (the one sitewright file to commit).
 ### 5. Build
 
 - **Shared first**: tokens, fonts, any motion helper, the shell if it changes. Sections depend on them.
-- **Then sections, in parallel where your tools allow**: when you can start subagents (Claude Code's Task/Agent tool, or similar), give each one section with a brief that stands alone: the section's evidence paths (crops, `motion/<width>.json`, `section/styles-<width>.json`), the brand brief and token mapping, the target file path, the components to reuse, the rules in this file and in `design-guide.md`, and "don't edit files outside your section; report back what you changed". Without subagents, do the sections one by one, hardest (most motion) first.
+- **Then sections, in parallel where your tools allow**: when you can start subagents (Claude Code's Task/Agent tool, or similar), give each one section with a brief that stands alone: the section's evidence paths (crops, `motion/<width>.json`, `section/styles-<width>.json`), the brand brief and token mapping, the target file path, the components to reuse, the full paths of this file, `references/design-guide.md` and `references/design-rules.md` (plus `references/motion.md` or `references/scene.md` when the section moves or has 3D) to read before starting, and "don't edit files outside your section; report back what you changed". Without subagents, do the sections one by one, hardest (most motion) first.
 - **Integrate**: you put the sections on the page, wire navigation and anchors, and run their checks after each section.
 
 ### 6. Verify at every screen size

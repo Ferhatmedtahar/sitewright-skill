@@ -1,6 +1,6 @@
 # Target: React + Vite + React Router
 
-`--target react-vite` (aliases: `react`, `vite`). Single-page app built by Vite into `dist/`, routes with React Router 7 (`createBrowserRouter`), React 19, TypeScript, Vitest + Testing Library. This is the reference target: `../architecture.md` uses its syntax throughout.
+`--target react-vite` (aliases: `react`, `vite`). Single-page app built by Vite into `dist/`, routes with React Router 7 (`createBrowserRouter`), React 19, TypeScript, Vitest + Testing Library. This is the reference target: `references/architecture.md` uses its syntax throughout.
 
 ## Tree
 

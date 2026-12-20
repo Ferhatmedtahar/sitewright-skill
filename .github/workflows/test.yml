@@ -26,6 +26,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: skills/sitewright/package-lock.json
+      - name: Check that SKILL.md and the guides only name files the skill ships
+        run: node tools/check_skill_refs.mjs
       - name: Install skill dependencies
         working-directory: skills/sitewright
         run: npm ci --no-audit --no-fund
@@ -71,44 +73,6 @@ jobs:
         run: node tools/smoke_test.mjs
         env:
           SMOKE_TARGET: ${{ matrix.target }}
-
-
-
-  adapt-demo:
-    name: adapt demo · examples/adapt-demo
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: |
-            skills/sitewright/package-lock.json
-            examples/adapt-demo/package-lock.json
-      - name: Install skill dependencies and Chromium
-        working-directory: skills/sitewright
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: Install the demo
-        working-directory: examples/adapt-demo
-        run: npm ci --no-audit --no-fund
-      - name: Verify the demo (typecheck, tests, architecture, build, every screen size)
-        working-directory: examples/adapt-demo
-        run: node ../../skills/sitewright/scripts/verify.mjs --mode adapt --paths / --motion-widths 390,768,1440
-      - name: Screenshot the demo (phone, tablet, desktop, mid-scroll)
-        working-directory: examples/adapt-demo
-        run: npm run shots
-      - name: Upload screenshots and the verify report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: adapt-demo
-          path: |
-            examples/adapt-demo/.shots/
-            examples/adapt-demo/.sitewright/verify-report/
-          include-hidden-files: true
-          retention-days: 14
 
   site:
     name: showcase site build

@@ -1,4 +1,4 @@
-<!-- Copied from threejs-fundamentals/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-fundamentals/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Three.js scene setup: scenes and fog, cameras, the renderer and tone mapping, the animation loop, object hierarchies, transforms, core math and cleanup, on WebGL or with WebGPU and TSL. Use when creating a scene from scratch, configuring a camera or renderer, handling resize, or arranging objects.
 
@@ -481,14 +481,14 @@ renderer.setAnimationLoop(animate);
 
 ## See Also
 
-- `geometry.md` — creating and editing BufferGeometry, instancing, merging, bounding volumes.
-- `materials.md` — choosing and configuring materials and their texture slots.
-- `textures.md` — loading textures, color spaces, UV channels.
-- `lighting.md` — light types, units, and shadow configuration.
-- `animation.md` — the AnimationMixer and clip system for keyframed motion.
-- `interaction.md` — raycasting, pointer events, and camera controls.
-- `loaders.md` — glTF and other file loaders, async loading patterns.
-- `shaders.md` — ShaderMaterial and GLSL on WebGLRenderer, TSL node materials on WebGPURenderer.
-- `postprocessing.md` — EffectComposer passes and the WebGPU render pipeline.
-- `performance.md` — measuring frame cost and cutting draw calls, memory and fill rate.
-- `react-three-fiber.md` — the same scene graph written as React components.
+- `references/threejs/geometry.md` — creating and editing BufferGeometry, instancing, merging, bounding volumes.
+- `references/threejs/materials.md` — choosing and configuring materials and their texture slots.
+- `references/threejs/textures.md` — loading textures, color spaces, UV channels.
+- `references/threejs/lighting.md` — light types, units, and shadow configuration.
+- `references/threejs/animation.md` — the AnimationMixer and clip system for keyframed motion.
+- `references/threejs/interaction.md` — raycasting, pointer events, and camera controls.
+- `references/threejs/loaders.md` — glTF and other file loaders, async loading patterns.
+- `references/threejs/shaders.md` — ShaderMaterial and GLSL on WebGLRenderer, TSL node materials on WebGPURenderer.
+- `references/threejs/postprocessing.md` — EffectComposer passes and the WebGPU render pipeline.
+- `references/threejs/performance.md` — measuring frame cost and cutting draw calls, memory and fill rate.
+- `references/threejs/react-three-fiber.md` — the same scene graph written as React components.

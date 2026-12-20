@@ -1,4 +1,4 @@
-<!-- Copied from threejs-textures/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-textures/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Three.js textures: image loading, color spaces, UV channels and transforms, texture types from canvas to HDR and KTX2, render targets, texture memory. Use when working with images on materials, UV coordinates, cubemaps, render targets or texture optimization; on WebGL or with WebGPU and TSL.
 
@@ -492,8 +492,8 @@ mesh.visible = true;
 
 ## See Also
 
-- `materials.md` — material properties, blending, and physical materials beyond texture slots.
-- `loaders.md` — loading managers, glTF models, and the loader family generally.
-- `shaders.md` — custom GLSL texture sampling under WebGLRenderer.
-- `lighting.md` — environment lighting and light units.
-- `asset-pipeline.md` — encoding a model's textures to KTX2, WebP or AVIF with gltf-transform.
+- `references/threejs/materials.md` — material properties, blending, and physical materials beyond texture slots.
+- `references/threejs/loaders.md` — loading managers, glTF models, and the loader family generally.
+- `references/threejs/shaders.md` — custom GLSL texture sampling under WebGLRenderer.
+- `references/threejs/lighting.md` — environment lighting and light units.
+- `references/threejs/asset-pipeline.md` — encoding a model's textures to KTX2, WebP or AVIF with gltf-transform.

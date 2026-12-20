@@ -1,4 +1,4 @@
-<!-- Copied from threejs-postprocessing/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-postprocessing/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Three.js post-processing: composer pass chains, built-in renderer effects, and the WebGPU/TSL node pipeline — bloom, depth of field, ambient occlusion, custom screen effects. Use when adding visual effects, color grading, blur, glow, or screen-space shaders, on WebGL or with WebGPU and TSL.
 
@@ -491,6 +491,6 @@ Selective bloom needs no layer trick here: add `emissive` (from `three/tsl`) to 
 
 ## See Also
 
-- `fundamentals.md` — renderer creation, sizing, color spaces and the animation loop.
-- `shaders.md` — GLSL ShaderMaterial authoring and the TSL node language for custom effects.
-- `textures.md` — render targets and using a post-processed image as a texture.
+- `references/threejs/fundamentals.md` — renderer creation, sizing, color spaces and the animation loop.
+- `references/threejs/shaders.md` — GLSL ShaderMaterial authoring and the TSL node language for custom effects.
+- `references/threejs/textures.md` — render targets and using a post-processed image as a texture.

@@ -1,4 +1,4 @@
-<!-- Copied from threejs-materials/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-materials/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Choosing and configuring three.js materials - unlit, diffuse, specular, PBR, toon, point and line materials - shared properties like blending and stencil, environment response, and the WebGPU node-material and TSL equivalents. Use when styling meshes or tuning material behavior.
 
@@ -494,6 +494,6 @@ scene.add(points);
 
 ## See Also
 
-- `textures.md` - loading, color spaces, filters and channels in depth
-- `shaders.md` - GLSL authoring, shader chunks and debugging under WebGLRenderer
-- `lighting.md` - lights, shadows and how they interact with materials
+- `references/threejs/textures.md` - loading, color spaces, filters and channels in depth
+- `references/threejs/shaders.md` - GLSL authoring, shader chunks and debugging under WebGLRenderer
+- `references/threejs/lighting.md` - lights, shadows and how they interact with materials

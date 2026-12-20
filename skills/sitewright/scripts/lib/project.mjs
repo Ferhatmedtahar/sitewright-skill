@@ -165,7 +165,7 @@ export function suggestPlacement(scan, allDirs = scan.directories.map((d) => d.p
   const out = {}
   const sitewrightLayers = dirs.has(`${lib}screens`) || dirs.has(`${lib}modules`)
   if (sitewrightLayers) {
-    out.layout = 'sitewright layers (screens/modules/features/components) already in use: follow references/architecture.md'
+    out.layout = 'sitewright layers (screens/modules/features/components) already in use: follow references/architecture.md in the sitewright skill folder'
   } else if (components) {
     out.layout = `their own layout: components live in ${components}/`
   } else {

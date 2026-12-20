@@ -131,6 +131,6 @@ The templates ship `features/motion` (Reveal/useInView or `use:reveal`, plus `mo
 
 ## 9. Out of scope
 
-- WebGL scenes: the source can't be recovered, but the camera, lights, shapes, models and sounds can. Use `webgl.json`, `scene-shapes.json` and the scaffolded `features/scene`, and follow `scene.md`. Shaders, post-processing and scroll-linked camera moves stay hand work; say so.
+- WebGL scenes: the source can't be recovered, but the camera, lights, shapes, models and sounds can. Use `webgl.json`, `scene-shapes.json` and the scaffolded `features/scene`, and follow `references/scene.md`. Shaders, post-processing and scroll-linked camera moves stay hand work; say so.
 - Canvas-drawn effects, physics or audio-reactive visuals: describe them in `ARCHITECTURE.md` as open items.
 - Motion behind sign-in, consent walls or A/B tests the capture didn't see.

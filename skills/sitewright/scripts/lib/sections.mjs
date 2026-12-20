@@ -3,6 +3,8 @@
  * user decides from, and motion compared across screen sizes. Pure functions.
  */
 
+import { skillPath } from './guides.mjs'
+
 /**
  * `--section` value → query.
  *   "#pricing", ".hero", "main > section:nth-of-type(3)"  → CSS selector
@@ -63,7 +65,7 @@ export function sectionsMarkdown(routes = [], { mode = 'adapt' } = {}) {
   md.push('# Sections to keep, change or drop', '')
   md.push(`Mode: **${mode}**. One row per band of each captured page, top to bottom. Crops are in \`capture/routes/N/sections/\`.`, '')
   md.push('How to use this file:', '')
-  md.push('1. The agent fills **Recommend** (keep, change, drop) and **Why**, using `references/design-guide.md` and what it knows about the user\'s project.')
+  md.push(`1. The agent fills **Recommend** (keep, change, drop) and **Why**, after reading \`${skillPath('references/design-guide.md')}\` and, in adapt and section mode, \`${skillPath('references/design-rules.md')}\` (say in **Why** what the rules change: an eyebrow dropped, a gradient made flat), and what it knows about the user's project.`)
   md.push('2. The user fills **Decision** and, for "change", what to change (copy, colours, layout, motion, or "use my design").')
   md.push('3. Nothing gets built until every row has a decision. Rows marked drop are left out of the plan.', '')
   for (const r of routes) {

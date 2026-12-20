@@ -1,4 +1,4 @@
-<!-- Copied from threejs-react-three-fiber/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-react-three-fiber/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Building three.js scenes from React with React Three Fiber and drei: renderer setup, the scene graph as JSX, frame-loop, state and loading hooks, pointer events, and adaptive performance, on WebGL or with WebGPU and TSL. Use when writing React components that render three.js.
 
@@ -402,7 +402,7 @@ export function MonitoredApp() {
 }
 ```
 
-Beyond fiber-specific tools: cap `dpr`, prefer KTX2 textures, merge or instance geometry, dispose what you unmount — see `performance.md`.
+Beyond fiber-specific tools: cap `dpr`, prefer KTX2 textures, merge or instance geometry, dispose what you unmount — see `references/threejs/performance.md`.
 
 ## Disposal
 
@@ -454,7 +454,7 @@ Fiber applies its color defaults to a factory's renderer too: ACESFilmicToneMapp
 
 Checked by rendering under WebGPURenderer on its WebGPU backend and with `forceWebGL: true` (fiber 9.8.2, drei 10.7.9). Working on both backends: the scene graph, hooks, events (the raycaster tests CPU geometry, so `positionNode` displacement is invisible to it), `useGLTF` (loaded materials convert to node materials), `useTexture`, `Preload`, `Center`, `Bounds`, `Instances`, `Detailed`, `OrbitControls`, `CameraControls`, `Html` without `occlude="blending"`, and `Environment` with `preset`, `map` or `.hdr` files; `useProgress`, `AdaptiveDpr` and `PerformanceMonitor` call no renderer API (read in their source).
 
-Not WebGPU-safe: `Text` draws one untextured quad instead of glyphs (troika injects its SDF shader through `onBeforeCompile`), `ContactShadows` (an `onBeforeCompile` depth material and blur `ShaderMaterial`s, which three reports as not compatible), `Html` with `occlude="blending"`, `Environment` with `ground` or with `.jpg`/`.webp` gainmap `files` (both draw through ShaderMaterials; read in the source), and `Environment` with children, which bakes through a cube camera that gives reflections on the WebGPU backend but leaves them black on the WebGL 2 fallback, with no error. TSL material slots (`colorNode`, `positionNode`) behave exactly as in `shaders.md` — write `Fn` code, not GLSL.
+Not WebGPU-safe: `Text` draws one untextured quad instead of glyphs (troika injects its SDF shader through `onBeforeCompile`), `ContactShadows` (an `onBeforeCompile` depth material and blur `ShaderMaterial`s, which three reports as not compatible), `Html` with `occlude="blending"`, `Environment` with `ground` or with `.jpg`/`.webp` gainmap `files` (both draw through ShaderMaterials; read in the source), and `Environment` with children, which bakes through a cube camera that gives reflections on the WebGPU backend but leaves them black on the WebGL 2 fallback, with no error. TSL material slots (`colorNode`, `positionNode`) behave exactly as in `references/threejs/shaders.md` — write `Fn` code, not GLSL.
 
 ## Common Mistakes
 
@@ -479,9 +479,9 @@ Not WebGPU-safe: `Text` draws one untextured quad instead of glyphs (troika inje
 
 ## See Also
 
-- `fundamentals.md` - the renderer, scene and camera concepts the Canvas manages for you
-- `loaders.md` - loader configuration, compression and disposal in depth
-- `interaction.md` - raycasting and controls beyond fiber's pointer events
-- `shaders.md` - TSL node materials and slots used inside fiber elements
-- `performance.md` - profiling and optimization beyond fiber's adaptive tools
-- `asset-pipeline.md` - gltfjsx components, and compressing models before useGLTF loads them
+- `references/threejs/fundamentals.md` - the renderer, scene and camera concepts the Canvas manages for you
+- `references/threejs/loaders.md` - loader configuration, compression and disposal in depth
+- `references/threejs/interaction.md` - raycasting and controls beyond fiber's pointer events
+- `references/threejs/shaders.md` - TSL node materials and slots used inside fiber elements
+- `references/threejs/performance.md` - profiling and optimization beyond fiber's adaptive tools
+- `references/threejs/asset-pipeline.md` - gltfjsx components, and compressing models before useGLTF loads them

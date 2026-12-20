@@ -1,6 +1,6 @@
 {
   "name": "sitewright-skill-repo",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "sitewright: an AI agent skill that adapts sections of public websites into your own project, or rebuilds sites you own, in Next.js, React, Vue or SvelteKit.",

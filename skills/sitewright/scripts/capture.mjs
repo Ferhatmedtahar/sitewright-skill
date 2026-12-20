@@ -73,6 +73,7 @@ import { DEFAULTS, ensureWorkspace } from './lib/workspace.mjs'
 import { extractSections, findSection, sectionStyles, mediaConditions } from './lib/page-sections.mjs'
 import { mediaConditionsFromCss, pickWidths, parseWidthsOption } from './lib/breakpoints.mjs'
 import { parseSectionQuery, compareMotionByWidth } from './lib/sections.mjs'
+import { readNextLines } from './lib/guides.mjs'
 
 // ---------- options ----------
 const args = process.argv.slice(2)
@@ -833,7 +834,7 @@ for (let i = 0; i < queue.length; i++) {
       console.log(`  section ${section.selector} (${section.how}) at ${saved.join(', ')}px`)
     }
 
-    captured.push({ index, url, title: info.meta.title, frames: frames.length, sections: bands.length, section: section?.selector ?? null, motionWidths: Object.keys(byWidth).map(Number), seconds: Math.round((Date.now() - started) / 100) / 10 })
+    captured.push({ index, url, has3d: Boolean(scene3d), title: info.meta.title, frames: frames.length, sections: bands.length, section: section?.selector ?? null, motionWidths: Object.keys(byWidth).map(Number), seconds: Math.round((Date.now() - started) / 100) / 10 })
     console.log(`Route ${index}: ${url} — ${frames.length} frame(s), ${motion.reveals.length} reveal pattern(s), ${motion.animations.length} animation(s), ${media.videos.length} video(s)${scene3d ? `, 3D: ${describe3d(scene3d)}` : ''}${audio.plays.length || audio.contexts ? `, sound: ${audio.plays.length} play(s)` : ''}, ${bands.length} section(s), motion at ${Object.keys(byWidth).join('/')}px${motionCmp.differs ? ' (differs by size)' : ''}`)
     if (crawlLimit && captured.length >= crawlLimit) break
   } catch (e) {
@@ -964,5 +965,11 @@ const captureUrls = new Set(captured.map((c) => { try { const x = new URL(c.url)
 const extras = [...discovered].filter((p) => !captureUrls.has(p))
 console.log(`Done: ${captured.length} route(s), ${n} assets, ${sources} source files, ${mediaManifest.filter((m) => m.file).length} media files${sceneManifest.length ? `, ${sceneManifest.filter((m) => m.file).length} 3D/sound files` : ''} -> ${out}/`)
 console.log(`Stack: ${stack.meta ? `${stack.meta} (${stack.framework})` : stack.framework} · styling: ${stack.styling.join(', ')}${stack.libraries.length ? ` · libraries: ${stack.libraries.join(', ')}` : ''}`)
+for (const line of readNextLines([
+  ...(captured.some((r) => r.has3d) ? [
+    { guide: 'references/scene.md', why: '3D found: the rules for 3D, before inventory, the plan and any scene code' },
+    { guide: 'references/threejs/README.md', why: '3D found: which three.js guide to open at each step' },
+  ] : []),
+])) console.log(line)
 if (extras.length) console.log(`Same-origin links not captured yet (capture them too if they are real pages, or use --crawl N):\n${extras.map((p) => `  ${p}`).join('\n')}`)
 if (!captured.length) process.exit(1)

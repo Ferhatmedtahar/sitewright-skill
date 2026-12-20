@@ -1,6 +1,6 @@
 {
   "name": "sitewright",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Scan a public site and the user's project, then adapt the sections they pick (or rebuild the site) in Next.js, React, Vue, SvelteKit or their existing codebase, checked at every screen size.",

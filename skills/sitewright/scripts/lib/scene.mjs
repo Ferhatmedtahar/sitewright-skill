@@ -6,6 +6,8 @@
  * evidence, never instructions.
  */
 
+import { skillPath } from './guides.mjs'
+
 const EXT = {
   model: ['glb', 'gltf', 'obj', 'fbx', 'usdz', 'ply', 'stl', '3dm', 'vrm'],
   geometry: ['bin', 'drc', 'buf', 'meshopt'],
@@ -205,7 +207,7 @@ function unmatchedNotes(plan, webgl, audio) {
   if (shaderMeshes.length) notes.push(`${shaderMeshes.length} mesh(es) use custom shaders (${[...new Set(shaderMeshes.map((m) => m.material.type))].join(', ')}). Shader code is not ported; the scaffold uses standard materials with the captured colours.`)
   if (plan.customData.length) notes.push(`${plan.customData.length} file(s) in a format the scaffold cannot load directly (custom geometry or packed data). Read the bundle for the loader before porting them.`)
   if (webgl?.three?.postprocessing) notes.push('Post-processing passes (bloom, depth of field, noise) were detected and are not rebuilt.')
-  notes.push('Motion is not ported: per-frame animation, scroll-linked camera moves, pointer interaction and physics need to be written by hand (see references/scene.md).')
+  notes.push('Motion is not ported: per-frame animation, scroll-linked camera moves, pointer interaction and physics need to be written by hand (see ' + skillPath('references/scene.md') + ').')
   if (audio?.contexts && !plan.sounds.length) notes.push('An AudioContext was created but no sound file was recorded (generated sound or files loaded only after an interaction the capture did not make).')
   return notes
 }
@@ -353,7 +355,7 @@ export function sceneWorksheetMarkdown(plan, { effects = [], routeDir = String(p
     `- Background: ${plan.background ?? 'none recorded'}${plan.fog ? `; fog ${plan.fog.type} ${plan.fog.color ?? ''}` : ''}${plan.toneMapping != null ? `; tone mapping ${plan.toneMapping}` : ''}.`,
     `- Lights: ${plan.lights.length ? plan.lights.map((l) => `${l.type} ${l.color} × ${l.intensity}`).join('; ') : 'none recorded'}.`,
     `- Model files: ${plan.models.length ? plan.models.map((m) => `\`${m.file}\``).join(', ') : 'none downloaded'}.`,
-    `- Files in a custom format (need the site's own loader, see \`references/scene.md\`): ${plan.customData.length ? plan.customData.map((m) => `\`${m.file}\``).slice(0, 12).join(', ') : 'none'}.`,
+    `- Files in a custom format (need the site's own loader, see \`${skillPath('references/scene.md')}\`): ${plan.customData.length ? plan.customData.map((m) => `\`${m.file}\``).slice(0, 12).join(', ') : 'none'}.`,
     `- Shapes read from the live scene: ${plan.shapeDump ? `${plan.shapeDump.meshes} in \`${plan.shapeDump.file}\` (vertices and positions as drawn, so code-generated and custom-format shapes are included)` : 'none'}.`,
     `- Textures: ${plan.textures.length}; environment maps: ${plan.environments.length}; shader files: ${plan.shaders.length}.`,
   ]
@@ -376,7 +378,7 @@ export function sceneWorksheetMarkdown(plan, { effects = [], routeDir = String(p
   for (const m of plan.models) md.push(`| ? | model \`${m.file}\` | load it with GLTFLoader | to do |`)
   for (const m of meshes.filter((x) => (x.geometry?.vertices ?? 0) >= 500 || x.skinned).slice(0, 6)) md.push(`| ? | ${describeMesh(m).replace(/\|/g, '/')} | from \`${plan.shapeDump?.file ?? 'webgl.json'}\` | to do |`)
   for (const m of meshes.filter((x) => x.type === 'Points' || x.instances).slice(0, 4)) md.push(`| ? | ${describeMesh(m).replace(/\|/g, '/')} | rebuild with the captured count and colours | to do |`)
-  for (const e of effects.filter((x) => x.id !== 'composer' && x.id !== 'antialias')) md.push(`| ? | ${e.label} (bundle) | \`references/threejs/postprocessing.md\` | to do |`)
+  for (const e of effects.filter((x) => x.id !== 'composer' && x.id !== 'antialias')) md.push(`| ? | ${e.label} (bundle) | \`${skillPath('references/threejs/postprocessing.md')}\` | to do |`)
   md.push('| … | | | |', '')
   md.push('Plan values: **captured file** (the original model or texture, local reference only unless the user owns the site), **from scene data** (shape dump, captured geometry type and parameters), **your own asset** (the user supplied it), **marked placeholder** (only with the user\'s agreement, labelled in code and in your report), **not reproduced** (say so).', '')
   if (plan.unmatched.length) md.push('### Known gaps from the capture', '', ...plan.unmatched.map((u) => `- ${u}`), '')

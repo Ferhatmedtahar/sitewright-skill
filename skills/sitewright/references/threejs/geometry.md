@@ -1,4 +1,4 @@
-<!-- Copied from threejs-geometry/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-geometry/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Creating and shaping three.js geometry: built-in shapes, 3D text, vertex buffers and attributes, merging, instancing, batching, point clouds and lines, on WebGL or with WebGPU and TSL. Use when building 3D shapes or text, custom vertex data, custom meshes, instanced meshes, or point clouds.
 
@@ -491,9 +491,9 @@ scene.add(mesh);
 
 ## See Also
 
-- `fundamentals.md` - scene setup, the render loop, Object3D transforms and disposal.
-- `materials.md` - material types and settings for the meshes built here.
-- `shaders.md` - ShaderMaterial vertex and fragment code for WebGLRenderer.
-- `animation.md` - animating morph target influences and transforms over time.
-- `loaders.md` - glTF and other formats that bring their own geometry.
-- `performance.md` - choosing between merging, instancing, batching and LOD by measured draw calls.
+- `references/threejs/fundamentals.md` - scene setup, the render loop, Object3D transforms and disposal.
+- `references/threejs/materials.md` - material types and settings for the meshes built here.
+- `references/threejs/shaders.md` - ShaderMaterial vertex and fragment code for WebGLRenderer.
+- `references/threejs/animation.md` - animating morph target influences and transforms over time.
+- `references/threejs/loaders.md` - glTF and other formats that bring their own geometry.
+- `references/threejs/performance.md` - choosing between merging, instancing, batching and LOD by measured draw calls.

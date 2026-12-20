@@ -1,4 +1,4 @@
-<!-- Copied from threejs-interaction/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-interaction/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Picking with raycasting, camera controls, transform gizmos, drag, hover and box selection for three.js, identical under WebGL and WebGPU. Use when handling mouse, touch or keyboard input, detecting clicks on 3D objects, adding camera controls, or making scene objects interactive.
 
@@ -492,8 +492,8 @@ renderer.setAnimationLoop(function animate() {
 
 ## See Also
 
-- `fundamentals.md` - scenes, cameras, renderer setup and the animation loop
-- `animation.md` - animating objects in response to interaction
-- `postprocessing.md` - outline and bloom effects for selection highlights
-- `loaders.md` - loading the glTF models you make interactive
-- `react-three-fiber.md` - pointer-event props and drei controls when the scene is written in React
+- `references/threejs/fundamentals.md` - scenes, cameras, renderer setup and the animation loop
+- `references/threejs/animation.md` - animating objects in response to interaction
+- `references/threejs/postprocessing.md` - outline and bloom effects for selection highlights
+- `references/threejs/loaders.md` - loading the glTF models you make interactive
+- `references/threejs/react-three-fiber.md` - pointer-event props and drei controls when the scene is written in React

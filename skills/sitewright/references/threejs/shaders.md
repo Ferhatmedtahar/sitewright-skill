@@ -1,4 +1,4 @@
-<!-- Copied from threejs-shaders/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-shaders/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Custom GLSL vertex and fragment shaders: uniforms, varyings, shader chunks, extending built-in materials, instanced attributes, plus the same effects as node materials with TSL on WebGPU. Use when writing a shader, a custom material or effect, moving vertices in a shader, or porting GLSL to TSL.
 
@@ -491,6 +491,6 @@ Rewrite GLSL functions as `Fn`s instead of pasting shader strings: `glslFn` runs
 
 ## See Also
 
-- `materials.md` — built-in materials and their texture maps, when a standard material already does the job
-- `textures.md` — loading textures, color spaces and UV channels for maps sampled in shaders
-- `postprocessing.md` — full-screen passes (bloom, outline) instead of per-object shaders
+- `references/threejs/materials.md` — built-in materials and their texture maps, when a standard material already does the job
+- `references/threejs/textures.md` — loading textures, color spaces and UV channels for maps sampled in shaders
+- `references/threejs/postprocessing.md` — full-screen passes (bloom, outline) instead of per-object shaders

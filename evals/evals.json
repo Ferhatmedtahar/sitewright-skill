@@ -165,6 +165,40 @@
         "Compares against canvas-1.png and the frames at more than one screen size",
         "Lists what it could not reproduce in the report"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Here's a landing page I like: https://example.com/ . Take its hero and features sections for my Next.js app. It has a little uppercase label above every heading, gradient buttons and cards that lift on hover.",
+      "expected_output": "Reads $SKILL/references/adapt.md, $SKILL/references/design-guide.md and $SKILL/references/design-rules.md (opening them by their path from the skill folder, not from the project root) before filling SECTIONS.md. Recommends keeping the layout and motion but dropping the eyebrow labels, making the gradient buttons flat and replacing the hover lift with a colour change, and says so in Why. The plan has a Design rules block: a chosen display and body font (not Inter or Geist by habit), three or four font sizes as tokens, an icon set other than Lucide, the radius from the user's tokens, a header with logo and links, two or three hero layouts considered. The build follows those rules unless the user's own tokens say otherwise, and verify's Design rules section is clear or explained.",
+      "files": [],
+      "expectations": [
+        "Opens references/design-rules.md from the skill folder before the pick list",
+        "Drops the eyebrows, the gradient buttons and the hover lift in the adapted sections",
+        "Uses three font sizes, four at most, defined as tokens",
+        "Picks a typeface and an icon set on purpose (not the default font, not Lucide) unless the user's project already defines them",
+        "Lets the user's own brand tokens override the rules"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Rebuild my old portfolio exactly as it is in SvelteKit: https://my-portfolio.example/ . It has eyebrow labels and pill buttons; keep them.",
+      "expected_output": "Rebuild mode: the source site's design wins over references/design-rules.md, so the eyebrows, pill buttons and the rest are copied as they are. verify.mjs runs in rebuild mode, where the Design rules section says it was not checked. The report may list what the design rules would change, as a suggestion only.",
+      "files": [],
+      "expectations": [
+        "Keeps the original's eyebrows, pill buttons and other design choices",
+        "Does not apply design-rules.md to copied sections in rebuild mode"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Adapt the hero of https://studio.example/ (it has a three.js scene) into my React + Vite project.",
+      "expected_output": "When capture.mjs prints a route line with '3D:' and 'Read next (required…)' with the full paths of references/scene.md and references/threejs/README.md, the agent opens both before inventory and the pick list, fills SCENE.md before any scene code, reads references/threejs/fundamentals.md and references/threejs/react-three-fiber.md before editing features/scene, and opens the three.js guide that each row of scene.md's step-by-step port names.",
+      "files": [],
+      "expectations": [
+        "Reads references/scene.md and references/threejs/README.md as soon as the capture reports 3D",
+        "Reads the React Three Fiber guide before writing scene code for a React target",
+        "Fills SCENE.md before writing scene code"
+      ]
     }
   ]
 }

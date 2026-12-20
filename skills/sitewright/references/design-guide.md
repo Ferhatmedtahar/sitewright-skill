@@ -6,7 +6,7 @@ People rarely want a copy of someone else's page. They want the parts that work 
 2. **Adapting** a kept section to the user's brand and design system.
 3. **Checking** the result before you report it (`verify.mjs` measures part of this for you).
 
-It is a short working checklist, not a design system. When the user's own design system says otherwise, theirs wins.
+It is a short working checklist, not a design system. When the user's own design system says otherwise, theirs wins. How the result itself must look (no eyebrows, three or four font sizes, no gradients, no hover movement, a simple header and the rest) is in `references/design-rules.md`: read both before filling `SECTIONS.md` in adapt and section mode.
 
 ## 1. Priorities, highest first
 
@@ -19,7 +19,7 @@ Fix a higher row before polishing a lower one. A beautiful section that a keyboa
 | 3 | Performance | Images sized for their slot (`srcset`/`sizes`, AVIF/WebP), lazy below the fold, width and height set to avoid layout shift. Fonts preloaded with `font-display: swap`. Video has a poster and doesn't autoplay with sound. | 4 MB hero images, three font families with six weights each, autoplaying background video on phones. |
 | 4 | Fit to product and brand | The section's style suits what the user sells and who reads it. One visual language per page. SVG icons from one set. | Mixing a playful section into a serious product, emoji used as icons, a different icon set per section. |
 | 5 | Layout and responsive | Mobile first. No sideways scrolling at any width. Readable line length (about 60–75 characters). Content reflows; nothing important is hidden on phones. | Fixed pixel widths, `100vw` inside padded containers, desktop grids squeezed onto a 390px screen. |
-| 6 | Type and colour | Body text 16px or more, line height about 1.5. A small type scale used consistently. Colours come from semantic tokens (background, surface, text, muted, primary, accent, border), never raw hex in components. | Ten font sizes, colours copied as hex into every component. |
+| 6 | Type and colour | Body text 16px or more, line height about 1.5. Three font sizes, four at most (`references/design-rules.md` rule 4). Colours come from semantic tokens (background, surface, text, muted, primary, accent, border), never raw hex in components. | Ten font sizes, colours copied as hex into every component. |
 | 7 | Motion | Motion explains something (where a thing came from, what changed). 150–300 ms for small UI changes, up to about 600 ms for entrances. Animate `transform` and `opacity`, not layout. Respect `prefers-reduced-motion`. Check each breakpoint: layouts change and so does motion. | Everything fades up with the same timing, scroll-jacking, parallax that makes people sick, animations that only work at 1440px. |
 | 8 | Forms and feedback | Visible labels (not placeholder-only). Errors next to the field, in words. Clear success state. | Placeholder labels, errors only at the top, no loading state on submit. |
 | 9 | Navigation | Predictable back button, current page marked, deep links work, mobile menu reachable by keyboard and closable with Escape. | Menus that trap focus, anchor links hidden behind a sticky header. |
@@ -79,6 +79,7 @@ Map by role, not by value. The captured CSS has its own tokens (`INVENTORY.md` �
 - [ ] Every row of `SECTIONS.md` has the user's decision, and the build matches it.
 - [ ] No logo, illustration, photo, copy, testimonial, 3D model or sound from a site the user doesn't own.
 - [ ] Colours and fonts come from the user's tokens; no raw hex in components.
+- [ ] The checklist at the end of `references/design-rules.md` passes (adapt and section mode).
 - [ ] `verify.mjs`: no sideways scrolling at any tested width; motion present at every width where the plan kept it.
 - [ ] Contrast, tap targets, alt text and labels fixed, or listed for the user with a reason.
 - [ ] `prefers-reduced-motion` turns off non-essential motion.

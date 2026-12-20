@@ -1,4 +1,4 @@
-<!-- Copied from threejs-performance/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-performance/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Measuring and optimizing three.js speed: render statistics, memory counters, fewer draw calls via merging, instancing, batching and LOD, fill rate, shadows, CPU work per frame, shader stalls and GPU compute for particles, WebGL or WebGPU with TSL. Use when a scene is slow, janks or exceeds memory.
 
@@ -166,7 +166,7 @@ for (let i = 0; i < 500; i++) {
 scene.add(batchedMesh);
 ```
 
-Unlike InstancedMesh, it culls and sorts each instance on its own (`perObjectFrustumCulled` and `sortObjects`, both on by default). WebGLRenderer multi-draws these in one call where the browser supports `WEBGL_multi_draw`, one draw per instance otherwise; the WebGPU backend issues one draw per instance. `geometry.md` covers both APIs in depth.
+Unlike InstancedMesh, it culls and sorts each instance on its own (`perObjectFrustumCulled` and `sortObjects`, both on by default). WebGLRenderer multi-draws these in one call where the browser supports `WEBGL_multi_draw`, one draw per instance otherwise; the WebGPU backend issues one draw per instance. `references/threejs/geometry.md` covers both APIs in depth.
 
 **Drop detail with distance.** `LOD` keeps every level as a child and, inside every `render()` (its `autoUpdate` is on by default), shows only the level for the current camera distance, so far objects submit fewer triangles — the call count stays the same:
 
@@ -310,7 +310,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-`renderer.compile(scene, camera)` issues the same builds but returns at once, so the first render still waits for any program that has not finished; prefer the async form. Changing a setting that is compiled into the shader — `transparent`, `side`, `blending`, `flatShading`, `vertexColors`, `dithering`, `premultipliedAlpha`, `alphaHash`, or adding or removing a map — needs `material.needsUpdate = true` and builds a new program, so avoid flipping these at runtime (`materials.md` lists them all).
+`renderer.compile(scene, camera)` issues the same builds but returns at once, so the first render still waits for any program that has not finished; prefer the async form. Changing a setting that is compiled into the shader — `transparent`, `side`, `blending`, `flatShading`, `vertexColors`, `dithering`, `premultipliedAlpha`, `alphaHash`, or adding or removing a map — needs `material.needsUpdate = true` and builds a new program, so avoid flipping these at runtime (`references/threejs/materials.md` lists them all).
 
 ## WebGPU and TSL
 
@@ -381,10 +381,10 @@ renderer.setAnimationLoop(animate);
 
 ## See Also
 
-- `fundamentals.md` - renderer construction, the render loop and resize handling around everything measured here.
-- `geometry.md` - the full instancing, batching, merging and attribute APIs behind the draw-call cuts.
-- `materials.md` - which material settings compile into the shader and force a rebuild.
-- `loaders.md` - the KTX2, Draco and meshopt loader wiring for the compressed files these levers produce.
-- `lighting.md` - light types, units and shadow setup whose costs this skill measures.
-- `postprocessing.md` - the composer's own buffers, MSAA and pixel-ratio settings.
-- `asset-pipeline.md` - the gltf-transform commands that produce KTX2 textures and compressed, instanced or joined glTF files.
+- `references/threejs/fundamentals.md` - renderer construction, the render loop and resize handling around everything measured here.
+- `references/threejs/geometry.md` - the full instancing, batching, merging and attribute APIs behind the draw-call cuts.
+- `references/threejs/materials.md` - which material settings compile into the shader and force a rebuild.
+- `references/threejs/loaders.md` - the KTX2, Draco and meshopt loader wiring for the compressed files these levers produce.
+- `references/threejs/lighting.md` - light types, units and shadow setup whose costs this skill measures.
+- `references/threejs/postprocessing.md` - the composer's own buffers, MSAA and pixel-ratio settings.
+- `references/threejs/asset-pipeline.md` - the gltf-transform commands that produce KTX2 textures and compressed, instanced or joined glTF files.

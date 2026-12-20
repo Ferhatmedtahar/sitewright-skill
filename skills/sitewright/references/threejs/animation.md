@@ -1,4 +1,4 @@
-<!-- Copied from threejs-animation/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references point at the files in this folder. -->
+<!-- Copied from threejs-animation/SKILL.md in threejs-skills by CloudAI-X (https://github.com/CloudAI-X/threejs-skills, commit 0e18186), MIT licence: see LICENSE in this folder. Changes: front matter removed, cross references written as their path from the skill folder (`references/threejs/…`). -->
 
 > Keyframe, skeletal and morph-target animation, procedural motion and clip blending, on WebGL or with WebGPU and TSL. Use when animating objects, playing glTF animations, posing bones, driving morph targets, or mixing and crossfading clips.
 
@@ -494,6 +494,6 @@ if (skinnedMesh) skinnedMesh.material = material;
 
 ## See Also
 
-- `fundamentals.md` — render loop, Timer, renderer and scene setup
-- `loaders.md` — loading glTF models and their animation clips
-- `shaders.md` — GPU vertex displacement with TSL or ShaderMaterial
+- `references/threejs/fundamentals.md` — render loop, Timer, renderer and scene setup
+- `references/threejs/loaders.md` — loading glTF models and their animation clips
+- `references/threejs/shaders.md` — GPU vertex displacement with TSL or ShaderMaterial

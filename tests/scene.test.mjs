@@ -223,7 +223,7 @@ describe('3D worksheet and screen effects', () => {
     assert.match(md, /custom format.*`scene\/assets\/x\.test\/a\.buf`/)
     assert.match(md, /\| \? \| "hero" skinned mesh \(character or rig\): BufferGeometry, 30000 vertices/)
     assert.match(md, /\| \? \| points \(particles\)/)
-    assert.match(md, /\| \? \| bloom \(glow around bright parts\) \(bundle\) \| `references\/threejs\/postprocessing\.md`/)
+    assert.match(md, /\| \? \| bloom \(glow around bright parts\) \(bundle\) \| `[^`]*references[\/\\]threejs[\/\\]postprocessing\.md`/)
     assert.match(md, /Known gaps from the capture/)
     assert.equal(sceneWorksheetMarkdown({ has3d: false }), '')
   })

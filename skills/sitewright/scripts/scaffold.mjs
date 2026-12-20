@@ -29,6 +29,7 @@ import { safeJoin } from './lib/fs-safe.mjs'
 import { TARGETS, TARGET_NAMES, resolveTarget } from './lib/targets.mjs'
 import { DEFAULTS, WORKSPACE, ensureWorkspace } from './lib/workspace.mjs'
 import { buildScenePlan, sceneConfigSource } from './lib/scene.mjs'
+import { readNextLines, skillPath } from './lib/guides.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -316,7 +317,8 @@ const notes = [
   `| Styles | ${target.stylesDir}/{tokens,captured,${targetName === 'next' ? 'globals' : 'base'}}.css |`,
   `| Static files | ${target.publicDir}/ (original paths) |`,
   '',
-  `Framework guide: \`${target.guide}\` in the skill. Architecture rules: \`npm run check:arch\`.`,
+  `Framework guide: \`${skillPath(target.guide)}\`. Layers: \`${skillPath('references/architecture.md')}\`. Architecture rules: \`npm run check:arch\`.`,
+  ...(mode === 'adapt' ? ['', `Design rules for everything you design in this app (adapt mode): \`${skillPath('references/design-rules.md')}\`. The user's own brand tokens override them.`] : []),
   '',
   '## Files copied',
   '',
@@ -332,7 +334,7 @@ if (stack) {
   notes.push('')
 }
 notes.push('## Routes in the capture', '', '| Capture dir | URL | Path | Title |', '|---|---|---|---|', ...routes, '')
-if (motionNotes.length) notes.push('## Motion found while scrolling', '', 'Details per element in `capture/routes/N/motion.json`; how to rebuild each pattern: `references/motion.md`.', '', ...motionNotes)
+if (motionNotes.length) notes.push('## Motion found while scrolling', '', `Details per element in \`capture/routes/N/motion.json\`; before building any of it, read \`${skillPath('references/motion.md')}\`.`, '', ...motionNotes)
 if (scenePlan && !args.includes('--no-scene')) {
   const p = scenePlan
   const importFrom = targetName === 'sveltekit' ? '#lib/features/scene' : '@/features/scene'
@@ -346,7 +348,7 @@ if (scenePlan && !args.includes('--no-scene')) {
       `- Content: ${p.models.length ? `${p.models.length} model file(s)` : p.shapeDump ? `${p.shapeDump.meshes} shape(s) read from the live scene` : 'placeholders built from the mesh list'}${p.textures.length ? `, ${p.textures.length} texture(s)` : ''}${p.environments.length ? `, ${p.environments.length} environment map(s)` : ''}.`,
       `- Rendering in the capture browser: ${p.rendering ? `${p.rendering.frames} frame(s)${p.rendering.blank ? ', canvas looked blank' : ''}${p.rendering.webglAvailable === false ? ', WebGL unavailable' : ''}` : 'not recorded'}. Screenshot: \`capture/routes/${p.route}/canvas-1.png\`.`,
       '',
-      `Mount it where the original canvas sat: \`import { SceneCanvas } from '${importFrom}'\` inside a wrapper with the captured size and position${p.canvas?.position === 'fixed' ? ' (`position: fixed; inset: 0; z-index: -1` or the captured z-index for a full-screen background)' : ''}. Details: \`capture/routes/${p.route}/webgl.json\`; how to port motion and materials: \`references/scene.md\`.`,
+      `Mount it where the original canvas sat: \`import { SceneCanvas } from '${importFrom}'\` inside a wrapper with the captured size and position${p.canvas?.position === 'fixed' ? ' (`position: fixed; inset: 0; z-index: -1` or the captured z-index for a full-screen background)' : ''}. Details: \`capture/routes/${p.route}/webgl.json\`; before changing the scene, read \`${skillPath('references/scene.md')}\` (rules and step-by-step port) and \`${skillPath('references/threejs/README.md')}\` (which three.js guide per step).`,
       '',
     )
   }
@@ -388,3 +390,13 @@ await writeFile(notesPath, notes.join('\n'))
 console.log(`Scaffolded ${target.label} in ${outDir}/ (${copiedPublic} static files into ${target.publicDir}/, ${mediaMap.length} media files, css: ${cssText ? 'copied' : 'none'})`)
 console.log(`Evidence map: ${path.relative(process.cwd(), notesPath) || notesPath}`)
 console.log('Next: npm install, keep ARCHITECTURE.md at the app root, then fill the screens/modules/features.')
+for (const line of readNextLines([
+  { guide: target.guide, why: `${target.label} specifics` },
+  { guide: 'references/architecture.md', why: 'the layers and import rules' },
+  ...(mode === 'adapt' ? [{ guide: 'references/design-rules.md', why: 'adapt mode: before designing any section' }] : []),
+  ...(scenePlan?.has3d && !args.includes('--no-scene') ? [
+    { guide: 'references/scene.md', why: '3D: the rules and the step-by-step port' },
+    { guide: 'references/threejs/README.md', why: '3D: which three.js guide per step' },
+    { guide: targetName === 'next' || targetName === 'react-vite' ? 'references/threejs/react-three-fiber.md' : 'references/threejs/fundamentals.md', why: '3D: before editing features/scene' },
+  ] : []),
+])) console.log(line)

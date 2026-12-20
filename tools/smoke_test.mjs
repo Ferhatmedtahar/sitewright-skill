@@ -122,7 +122,7 @@ async function captureThreeFixture(tmp, app) {
   const server = await startStaticServer(site, { spa: false })
   const out = path.join(tmp, 'three-capture')
   try {
-    await run('capture.mjs on a local three.js page', NODE, ['scripts/capture.mjs', `${server.origin}/`, '--out', out, '--widths', '1440', '--no-frames', '--scene-wait', '10000'], SKILL, ['Done: 1 route(s)'])
+    await run('capture.mjs on a local three.js page', NODE, ['scripts/capture.mjs', `${server.origin}/`, '--out', out, '--widths', '1440', '--no-frames', '--scene-wait', '10000'], SKILL, ['Done: 1 route(s)', 'Read next (required', path.join(SKILL, 'references', 'scene.md'), path.join(SKILL, 'references', 'threejs', 'README.md')])
     const webglFile = path.join(out, 'routes/1/webgl.json')
     if (!existsSync(webglFile)) return report(false, 'capture wrote webgl.json')
     const webgl = JSON.parse(await readFile(webglFile, 'utf8'))
@@ -269,7 +269,7 @@ async function main() {
 
     // ---------- inventory ----------
     const invMd = path.join(tmp, 'INVENTORY.md')
-    await run('inventory', NODE, ['scripts/inventory.mjs', '--capture', capture, '--mirror', mirror, '--out', invMd], SKILL, [invMd, 'Inventory: 1 route(s)'])
+    await run('inventory', NODE, ['scripts/inventory.mjs', '--capture', capture, '--mirror', mirror, '--out', invMd], SKILL, [invMd, 'Inventory: 1 route(s)', 'Read next (required', path.join(SKILL, 'references', 'design-rules.md')])
     if (existsSync(invMd)) {
       const md = await readFile(invMd, 'utf8')
       const ok = ['Smoke Site', '--brand', 'مرحبًا', '/about'].every((s) => md.includes(s))
@@ -278,7 +278,7 @@ async function main() {
 
     // ---------- scaffold ----------
     const app = path.join(tmp, 'app')
-    await run('scaffold', NODE, ['scripts/scaffold.mjs', '--capture', capture, '--mirror', mirror, '--out', app, '--name', 'smoke-site', '--target', TARGET], SKILL, [app, 'Stylesheet: assets/site.css'])
+    await run('scaffold', NODE, ['scripts/scaffold.mjs', '--capture', capture, '--mirror', mirror, '--out', app, '--name', 'smoke-site', '--target', TARGET], SKILL, [app, 'Stylesheet: assets/site.css', 'Read next (required', path.join(SKILL, 'references', 'design-rules.md'), path.join(SKILL, 'references', 'frameworks', `${TARGET}.md`)])
     report(existsSync(path.join(app, T.publicDir, 'images/hero.png')) && !existsSync(path.join(app, T.publicDir, 'assets/site.js')), 'scaffold copies static files but not original JS bundle')
     report(existsSync(path.join(app, T.srcDir, 'features/scene/scene.config.ts')) && existsSync(path.join(app, T.publicDir, 'reference/smoke.test/sfx/ambient.mp3')), 'scaffold adds features/scene and reference files')
     if (existsSync(path.join(app, T.htmlFile))) {
@@ -331,6 +331,9 @@ async function main() {
             const text = await readFile(vmd, 'utf8')
             report(/Verdict: \*\*PASS\*\*/.test(text), 'verify report verdict is PASS', text)
             report(/## Every screen size/.test(text) && /## Design checks/.test(text) && /Mode: \*\*adapt\*\*/.test(text), 'verify reports every screen size and design checks', text)
+            const rulesPart = text.split('## Design rules')[1]?.split('\n## ')[0] ?? ''
+            report(Boolean(rulesPart) && !/failed/i.test(rulesPart), 'verify checks the design rules in adapt mode', text)
+            console.log(`Design rules on the ${TARGET} template:${rulesPart.trimEnd()}`)
           }
         } else {
           console.log('[skip] verify browser run (no launchable Chromium; run "npx playwright install chromium" or set CHROME_PATH)')

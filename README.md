@@ -74,7 +74,15 @@ npx playwright install chromium                            # or set CHROME_PATH 
 
 **Claude.ai and other tools that take a zip:** run `python3 tools/package_skill.py` and upload `dist/sitewright.zip`.
 
-**Agents without skill support** (Codex, Cursor, Gemini CLI, OpenCode): copy `skills/sitewright` into your repo and add this line to `AGENTS.md`: *"To adapt or rebuild a web page, follow skills/sitewright/SKILL.md."*
+**Agents without skill support** (Codex, Cursor, Gemini CLI, OpenCode): copy the whole `skills/sitewright` folder into your repo (its `references/` guides are part of the instructions) and add this to `AGENTS.md`:
+
+```text
+To adapt or rebuild a web page, follow skills/sitewright/SKILL.md.
+Paths in it (references/…, scripts/…, assets/…) are relative to skills/sitewright/.
+Read every guide it marks as required before the step it is listed for.
+```
+
+Copy the folder, not just `SKILL.md`: the agent reads the guides in `references/` at set steps, and the scripts print the full path of each guide to open next.
 
 ## Use it
 
@@ -101,11 +109,36 @@ The agent works as a planner and stops for you at three points (✋).
 | 3. Pick list ✋ | Lists every section with a recommendation (keep, change or drop) and a one-line reason, from a built-in design guide (accessibility, tap targets, layout, type, colour, motion). You decide each one. | `SECTIONS.md`. |
 | 4. Plan ✋ | Your brand (colours, fonts, tone), how the original's colours map onto yours, where each section goes in your folders, which of your components it reuses, which of your files change and why. You approve before any of your files change. | `ARCHITECTURE.md`. |
 | 5. Build | Shared pieces first, then one section at a time, in parallel with subagents when the agent has them. New projects get a starter (TypeScript, tests, import rules, motion helpers). | Your sections, in your style. |
-| 6. Verify | Runs your checks and the build, then scrolls the result at every screen size and compares what moves with the original. Flags sideways scrolling, low text contrast, tap targets smaller than 44 px on phones, and images or buttons with no text alternative. In rebuild mode it also compares screenshots pixel by pixel. | `VERIFY.md`. |
+| 6. Verify | Runs your checks and the build, then scrolls the result at every screen size and compares what moves with the original. Flags sideways scrolling, low text contrast, tap targets smaller than 44 px on phones, and images or buttons with no text alternative. In adapt mode it also lists what breaks the design rules below. In rebuild mode it compares screenshots pixel by pixel. | `VERIFY.md`. |
 
 Anything outside the approved plan (a new package, a refactor, a deleted file) is a third stop ✋.
 
 In rebuild mode, a right-to-left portfolio with scrolling logo strips and fade-ins differed from the original by 0.55% to 1.8% of pixels.
+
+## Design rules
+
+When the agent adapts a section or designs anything new, it follows a set of house rules, so the result doesn't look like every other AI-made landing page. The full rules, with the reasons and the checks, are in [`references/design-rules.md`](skills/sitewright/references/design-rules.md):
+
+1. **No eyebrows.** No little label above a headline.
+2. **Declutter the hero.** Only what tells people what the product is: the headline, one sentence at most, one action, the product's image or video.
+3. **Change the typeface.** A display face and a body face chosen on purpose, not Inter, Roboto, Poppins, Geist or the system stack by habit.
+4. **Three font sizes.** Four at most, for the whole site, as tokens.
+5. **Full-screen imagery.** Good photos and videos go full width and full height.
+6. **Spread out the layout.** The title, the text and the button placed across the screen instead of in one centred block, with two or three layouts tried.
+7. **A simple header.** Your logo and your links.
+8. **Reveal the text.** When the preloader finishes, the hero text animates in with a strong ease out (and shows at once for people who turn motion off).
+9. **A media switch.** When the hero has both a video and a photo, a small switch changes the full background between them.
+10. **Icons that aren't Lucide.** Phosphor, Tabler, Heroicons or another set, one per site, with labels for screen readers.
+11. **Accessibility first.** Contrast, focus, keyboard, labels and reduced motion come before any of the above.
+12. **No gradients.** Flat colours for backgrounds, text and buttons.
+13. **Hover changes colour, not position.** No lift, turn, scale or shadow on hover.
+14. **No pill shapes** unless your design tokens define one.
+
+Two things override them. In **rebuild** mode the original site's design wins: an exact copy stays exact. And **your own brand** (your tokens, your design system, what you tell the agent) always wins over the rules.
+
+## How the agent finds its guides
+
+`SKILL.md` is short on purpose and sends the agent to the guide it needs at each step: the adapt guide, the design guide and the design rules before the pick list, the motion guide before any animation, and the 3D guides as soon as the capture finds a WebGL scene. Every path in it is relative to the skill folder, and the scripts print the full path of the guide to read next (`Read next (required, open each file in full): …`), so an agent working in your project still opens the right file. CI fails if `SKILL.md` names a file the skill doesn't ship, or if a guide isn't named in `SKILL.md`.
 
 ## What it puts in your project
 
@@ -209,7 +242,7 @@ Capture options: `--section` takes a CSS selector, `text:<heading>` or `band:N` 
 No. By default it adapts: you pick the sections and ideas you want, and it rebuilds them in your brand and your codebase, leaving out the original's logo, copy, images and other identity. A faithful rebuild is for sites you own. It never rebuilds login, payment or account pages.
 
 **Where does the design guide come from?**
-`references/design-guide.md` is a short checklist written for sitewright: accessibility, tap targets, performance, layout, type and colour, motion, forms and navigation, plus how to write a brand brief and map another site's colours onto yours. Its priority order takes inspiration from [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), which you can install alongside sitewright for deeper style and palette searches.
+`references/design-rules.md` is sitewright's own rules for how a design looks (above). `references/design-guide.md` is a short checklist written for sitewright: accessibility, tap targets, performance, layout, type and colour, motion, forms and navigation, plus how to write a brand brief and map another site's colours onto yours. Its priority order takes inspiration from [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), which you can install alongside sitewright for deeper style and palette searches.
 
 **Does it work with my existing project?**
 Yes. It scans it first and builds into your folders with your components, styling and animation library. It shows you which of your files will change and waits for your yes.
@@ -235,14 +268,14 @@ No. Only static files, media and CSS are copied. The behaviour is rewritten in y
 skills/sitewright/          the skill
 ├── SKILL.md                when to use it and the full workflow
 ├── scripts/                scan-project, capture, mirror, inventory, scaffold, verify, check-architecture
-├── references/             guides: adapt, design guide, architecture, motion, 3D and sound, recovery, testing, one per framework
+├── references/             guides: adapt, design guide, design rules, architecture, motion, 3D and sound, recovery, testing, one per framework
 │   └── threejs/            three.js and React Three Fiber API (CloudAI-X threejs-skills, MIT)
 ├── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
 └── assets/scene/           the 3D component and sound button added when a page has them
 site/                       a one-page site that presents the project, with a before/after showcase (Vite)
 docs/brand/                 logo, colors, fonts (DESIGN.md)
 evals/evals.json            example prompts and the expected behaviour
-tests/, tools/              unit tests, end-to-end test, packaging
+tests/, tools/              unit tests, end-to-end test, guide path check, packaging
 .claude-plugin/             Claude Code plugin files
 ```
 
@@ -253,10 +286,11 @@ cd skills/sitewright && npm install --no-audit --no-fund && cd -
 node --test tests/*.test.mjs                        # unit tests, no browser needed
 node tools/smoke_test.mjs                           # end to end with React + Vite
 SMOKE_TARGET=sveltekit node tools/smoke_test.mjs    # or next, vue-vite
-python3 tools/package_skill.py                      # builds dist/sitewright.zip
+node tools/check_skill_refs.mjs                     # SKILL.md and the guides only name files the skill ships
+python3 tools/package_skill.py                      # builds dist/sitewright.zip (sitewright/ at its root)
 ```
 
-GitHub Actions runs the unit tests and the end-to-end test on Ubuntu and macOS (Node 22 and 24), the end-to-end test for Next.js, Vue and SvelteKit, and a build of `site/` with screenshots of it (light, dark and phone) saved as a run artifact.
+GitHub Actions checks the guide paths, runs the unit tests and the end-to-end test on Ubuntu and macOS (Node 22 and 24), the end-to-end test for Next.js, Vue and SvelteKit, and a build of `site/` with screenshots of it (light, dark and phone) saved as a run artifact.
 
 ## Safety
 

@@ -2,6 +2,7 @@
 // Usage (from the app root): node <skill>/scripts/verify.mjs [--app .] [--capture <app>/.sitewright/capture]
 //   [--report <app>/.sitewright/verify-report] [--widths 390,768,1440] [--motion-widths 390,1024,1440]
 //   [--mode adapt|rebuild] [--url http://localhost:3000] [--paths 1=/,2=/pricing] [--strict]
+//   [--design-rules | --no-design-rules]
 //
 // Verification for a sitewright build, new project or the user's existing one (any framework):
 //   1. the app's own checks that exist: typecheck, tests, check:arch, build (missing scripts are skipped)
@@ -13,6 +14,8 @@
 //      screenshots (a target in rebuild mode, reference only in adapt mode)
 //   5. design checks per screen size: sideways scrolling, text contrast (WCAG AA), tap targets
 //      under 44 px on phones, images and buttons without a text alternative, console errors
+//   6. design rules (adapt mode, or --design-rules): eyebrows, more than 4 font sizes, gradients,
+//      hover that moves or adds shadow, fully rounded corners, Lucide icons (references/design-rules.md)
 // Writes VERIFY.md + verify.json and exits non-zero on hard failures (and on warnings with --strict).
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -25,11 +28,13 @@ import { PNG } from 'pngjs'
 import { launchOptions } from './lib/browser.mjs'
 import { installProbes, sampleAnimations } from './lib/probes.mjs'
 import { summarizeReveals, mergeAnimationSamples } from './lib/motion.mjs'
-import { designChecks } from './lib/page-checks.mjs'
+import { designChecks, designRuleChecks } from './lib/page-checks.mjs'
+import { summarizeDesignRules } from './lib/design-rules.mjs'
 import { lowContrast } from './lib/color.mjs'
 import { projectConfig } from './lib/arch.mjs'
 import { startStaticServer } from './lib/serve.mjs'
 import { WORKSPACE, ensureWorkspace } from './lib/workspace.mjs'
+import { skillPath } from './lib/guides.mjs'
 
 const execFileAsync = promisify(execFile)
 const args = process.argv.slice(2)
@@ -111,6 +116,8 @@ await mkdir(reportDir, { recursive: true })
 const steps = []
 const cfg = projectConfig(appDir)
 const mode = opt('--mode', null) ?? cfg.mode ?? 'rebuild'
+// references/design-rules.md applies in adapt mode; in rebuild mode the source's design wins.
+const checkDesignRules = process.argv.includes('--design-rules') || (mode !== 'rebuild' && !process.argv.includes('--no-design-rules'))
 let appPkg = {}
 try { appPkg = JSON.parse(await readFile(path.join(appDir, 'package.json'), 'utf8')) } catch { /* no package.json */ }
 const appScripts = appPkg.scripts ?? {}
@@ -255,6 +262,7 @@ try {
             await page.waitForTimeout(500)
             const checks = await page.evaluate(designChecks, { narrow: width <= 480 })
             const contrast = lowContrast(checks.texts)
+            const rules = checkDesignRules ? await page.evaluate(designRuleChecks, {}).catch((e) => ({ error: String(e?.message ?? e).split('\n')[0] })) : null
             const captured = route.motionByWidth[width]
             const revealed = (list) => (list ?? []).reduce((n, r) => n + (r.count ?? 0), 0)
             const entry = {
@@ -269,6 +277,7 @@ try {
               smallTargets: checks.smallTargets,
               missingAlt: checks.missingAlt,
               unlabeled: checks.unlabeled,
+              rules,
             }
             entry.motionMissing = Boolean(entry.capture && entry.capture.revealed > 0 && entry.app.revealed === 0 && !entry.capture.section)
             sizes.push(entry)
@@ -349,7 +358,7 @@ const altAll = [...new Set(sizes.flatMap((x) => x.missingAlt))]
 const unlabeledAll = [...new Set(sizes.flatMap((x) => x.unlabeled))]
 if (!contrastAll.length && !targetsAll.length && !altAll.length && !unlabeledAll.length) md.push('_No contrast, tap target or text alternative problems found._', '')
 else {
-  md.push('Advice from `references/design-guide.md`; these do not change the verdict. Fix them unless the user decided otherwise.', '')
+  md.push('Advice from `' + skillPath('references/design-guide.md') + '`; these do not change the verdict. Fix them unless the user decided otherwise.', '')
   if (contrastAll.length) {
     md.push('**Text contrast below WCAG AA** (4.5:1, or 3:1 for large text):', '')
     const seen = new Set()
@@ -368,6 +377,17 @@ else {
   }
   if (altAll.length) md.push(`**Images without alt:** ${altAll.map((s) => `\`${s}\``).join(', ')}`, '')
   if (unlabeledAll.length) md.push(`**Buttons or links with no text or aria-label:** ${unlabeledAll.map((s) => `\`${s}\``).join(', ')}`, '')
+}
+md.push('## Design rules', '')
+if (!checkDesignRules) md.push('_Not checked: rebuild mode keeps the source site\'s design. Pass `--design-rules` to check anything you designed new._', '')
+else {
+  const ruleFindings = summarizeDesignRules(sizes.filter((x) => x.rules).map((x) => ({ path: x.path, width: x.width, rules: x.rules })))
+  if (!ruleFindings.length) md.push('_No eyebrows, extra font sizes, gradients, hover movement, fully rounded corners or Lucide icons found._', '')
+  else {
+    md.push('From `' + skillPath('references/design-rules.md') + '`. Advice only: the verdict does not change, and the user\'s own brand tokens override these rules. Fix the rest, or say in your report why it stays.', '')
+    for (const f of ruleFindings) md.push(`- **${f.rule}**: ${f.message}`)
+    md.push('')
+  }
 }
 md.push('## Visual comparison', '')
 if (!visual.length) md.push('_No screenshots compared (build failed, no captured screenshots, or app-only paths)._', '')

@@ -6,10 +6,10 @@ This file is the shared contract, with React examples. The concrete tree, routin
 
 | Target | Guide | Source root | Routes declared in |
 |---|---|---|---|
-| React + Vite + React Router | `frameworks/react-vite.md` | `src/` | `src/app/router.tsx` |
-| Next.js 16 App Router | `frameworks/next.md` | `src/` | `src/app/**/page.tsx` (thin) |
-| Vue 3 + Vite + Vue Router | `frameworks/vue-vite.md` | `src/` | `src/app/router.ts` |
-| SvelteKit 3 + Svelte 5 | `frameworks/sveltekit.md` | `src/lib/` | `src/routes/**/+page.svelte` (thin) |
+| React + Vite + React Router | `references/frameworks/react-vite.md` | `src/` | `src/app/router.tsx` |
+| Next.js 16 App Router | `references/frameworks/next.md` | `src/` | `src/app/**/page.tsx` (thin) |
+| Vue 3 + Vite + Vue Router | `references/frameworks/vue-vite.md` | `src/` | `src/app/router.ts` |
+| SvelteKit 3 + Svelte 5 | `references/frameworks/sveltekit.md` | `src/lib/` | `src/routes/**/+page.svelte` (thin) |
 
 The five words used everywhere:
 
