@@ -69,10 +69,12 @@ try {
     await page.screenshot({ path: path.join(out, `${s.name}-full.png`), fullPage: true })
     // The sticky nav would cover the top of a section shot, so let it scroll away.
     await page.addStyleTag({ content: '.nav { position: static !important; }' })
-    const showcase = page.locator('#showcase')
-    await showcase.scrollIntoViewIfNeeded()
-    await page.waitForTimeout(300)
-    await showcase.screenshot({ path: path.join(out, `${s.name}-showcase.png`) })
+    for (const id of ['why', 'how', 'showcase']) {
+      const section = page.locator(`#${id}`)
+      await section.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      await section.screenshot({ path: path.join(out, `${s.name}-${id}.png`) })
+    }
     await page.close()
     console.log(`saved ${s.name}`)
   }

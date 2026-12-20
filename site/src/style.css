@@ -712,41 +712,6 @@ pre {
   line-height: 1.7;
 }
 
-.steps {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 768px) {
-  .steps {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1200px) {
-  .steps {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-.steps .card {
-  display: flex;
-  flex-direction: column;
-}
-
-@media (min-width: 768px) {
-  .steps .card {
-    min-height: 320px;
-  }
-}
-
-.steps .card h3 {
-  margin-top: auto;
-}
-
 .targets {
   display: grid;
   gap: 12px;
@@ -1037,7 +1002,6 @@ pre {
 
 /* Grid and flex children may shrink below their content (long code lines scroll instead). */
 .split > *,
-.steps > *,
 .targets > *,
 .scope > *,
 .install > *,

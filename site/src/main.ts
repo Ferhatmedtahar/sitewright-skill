@@ -1,6 +1,7 @@
 import './tokens.css'
 import './style.css'
 import './showcase.css'
+import './illustrations.css'
 import { mountShowcase } from './showcase'
 
 const root = document.documentElement
@@ -9,6 +10,32 @@ const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 // Showcase: original on top, rebuild below, numbers from showcase.json.
 const showcase = document.querySelector<HTMLElement>('[data-showcase]')
 if (showcase) mountShowcase(showcase, document.querySelector<HTMLElement>('[data-showcase-stats]'))
+
+// How it works: tabs light up the part of the flow each step uses.
+const flowBox = document.querySelector<HTMLElement>('[data-flow]')
+if (flowBox) {
+  const flow = flowBox.querySelector<HTMLElement>('.flow')!
+  const caption = flowBox.querySelector<HTMLElement>('[data-flow-caption]')!
+  const tabs = [...flowBox.querySelectorAll<HTMLButtonElement>('[data-step]')]
+  const captions: Record<string, string> = {
+    capture: 'A real browser scrolls the page to the bottom, so every lazy section, reveal and video fires, and saves what it saw.',
+    plan: 'INVENTORY.md sums up the evidence. Your agent writes ARCHITECTURE.md: routes, sections, modules and open guesses.',
+    rebuild: 'A typed starter for your framework with the captured CSS, fonts and media, then section by section with the real timings.',
+    verify: 'Types, tests, lint and build, then the same scroll pass on your app and a pixel diff against the capture. VERIFY.md lists the biggest gaps first.',
+  }
+  const show = (step: string) => {
+    flow.dataset.active = step
+    for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.step === step))
+    for (const part of flow.querySelectorAll<HTMLElement>('[data-on]')) {
+      const on = (part.dataset.on ?? '').split(' ').includes(step)
+      part.classList.toggle('is-on', on)
+      part.classList.toggle('is-off', !on)
+    }
+    caption.textContent = captions[step] ?? ''
+  }
+  for (const t of tabs) t.addEventListener('click', () => show(t.dataset.step!))
+  show('capture')
+}
 
 // Theme: follows the system until the visitor picks one, then remembers it.
 const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')
