@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Ferhatmedtahar/sitewright/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Ferhatmedtahar/sitewright/actions/workflows/test.yml/badge.svg"></a>
   <img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-141414">
   <img alt="Targets" src="https://img.shields.io/badge/targets-Next.js%20%C2%B7%20React%20%C2%B7%20Vue%20%C2%B7%20SvelteKit-141414">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6B6B6B">
@@ -59,14 +58,14 @@ The skill is the folder [`skills/sitewright/`](skills/sitewright). You need Node
 **Claude Code, as a plugin**
 
 ```text
-/plugin marketplace add Ferhatmedtahar/sitewright
+/plugin marketplace add Ferhatmedtahar/sitewright-skill
 /plugin install sitewright@sitewright-skill
 ```
 
 **Claude Code or any SKILL.md agent, by hand**
 
 ```bash
-git clone https://github.com/Ferhatmedtahar/sitewright
+git clone https://github.com/Ferhatmedtahar/sitewright-skill
 cp -r sitewright/skills/sitewright ~/.claude/skills/        # or your project's .claude/skills/
 cd ~/.claude/skills/sitewright && npm install --no-audit --no-fund
 npx playwright install chromium                            # or set CHROME_PATH to an installed Chrome
@@ -138,7 +137,7 @@ Two things override them. In **rebuild** mode the original site's design wins: a
 
 ## How the agent finds its guides
 
-`SKILL.md` is short on purpose and sends the agent to the guide it needs at each step: the adapt guide, the design guide and the design rules before the pick list, the motion guide before any animation, and the 3D guides as soon as the capture finds a WebGL scene. Every path in it is relative to the skill folder, and the scripts print the full path of the guide to read next (`Read next (required, open each file in full): …`), so an agent working in your project still opens the right file. CI fails if `SKILL.md` names a file the skill doesn't ship, or if a guide isn't named in `SKILL.md`.
+`SKILL.md` is short on purpose and sends the agent to the guide it needs at each step: the adapt guide, the design guide and the design rules before the pick list, the motion guide before any animation, and the 3D guides as soon as the capture finds a WebGL scene. Every path in it is relative to the skill folder, and the scripts print the full path of the guide to read next (`Read next (required, open each file in full): …`), so an agent working in your project still opens the right file. `tools/check_skill_refs.mjs` fails if `SKILL.md` names a file the skill doesn't ship, or if a guide isn't named in `SKILL.md`.
 
 ## What it puts in your project
 
@@ -290,7 +289,7 @@ node tools/check_skill_refs.mjs                     # SKILL.md and the guides on
 python3 tools/package_skill.py                      # builds dist/sitewright.zip (sitewright/ at its root)
 ```
 
-GitHub Actions checks the guide paths, runs the unit tests and the end-to-end test on Ubuntu and macOS (Node 22 and 24), the end-to-end test for Next.js, Vue and SvelteKit, and a build of `site/` with screenshots of it (light, dark and phone) saved as a run artifact.
+Run the guide check, unit tests and smoke test locally before pushing. Vercel builds and deploys the showcase site on its own.
 
 ## Safety
 
