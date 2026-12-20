@@ -14,7 +14,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet" />
     <script>
-      // Apply a saved theme before first paint, so the page never flashes the wrong one.
       try {
         const t = localStorage.getItem('sw-theme')
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
@@ -33,10 +32,10 @@
           </a>
           <nav aria-label="Main">
             <ul class="nav__links">
-              <li><a href="#how">How it works</a></li>
               <li><a href="#showcase">Showcase</a></li>
-              <li><a href="#targets">Targets</a></li>
               <li><a href="#install">Install</a></li>
+              <li><a href="#how">How it works</a></li>
+              <li><a href="#targets">Targets</a></li>
             </ul>
           </nav>
         </div>
@@ -53,7 +52,6 @@
     </header>
 
     <main id="main">
-      <!-- Hero -->
       <section class="hero" id="top">
         <div class="container hero__inner">
           <h1 class="hero__title" data-reveal>
@@ -73,11 +71,9 @@
 
       </section>
 
-      <!-- Stacks -->
       <section class="stacks" aria-labelledby="stacks-title">
         <p class="stacks__label" id="stacks-title">Works on pages built with</p>
         <div class="logos">
-          <!-- Icons: Simple Icons (CC0). Each logo belongs to its owner. -->
           <ul class="logos__track">
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z" /></svg><span>Next.js</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4642 19.8295h8.9218c.2834 0 .5618-.0723.8072-.2098a1.5899 1.5899 0 0 0 .5908-.5732 1.5293 1.5293 0 0 0 .216-.783 1.529 1.529 0 0 0-.2167-.7828L17.7916 7.4142a1.5904 1.5904 0 0 0-.5907-.573 1.6524 1.6524 0 0 0-.807-.2099c-.2833 0-.5616.0724-.807.2098a1.5904 1.5904 0 0 0-.5907.5731L13.4642 9.99l-2.9954-5.0366a1.5913 1.5913 0 0 0-.591-.573 1.6533 1.6533 0 0 0-.8071-.2098c-.2834 0-.5617.0723-.8072.2097a1.5913 1.5913 0 0 0-.591.573L.2168 17.4808A1.5292 1.5292 0 0 0 0 18.2635c-.0001.2749.0744.545.216.783a1.59 1.59 0 0 0 .5908.5732c.2454.1375.5238.2098.8072.2098h5.6003c2.219 0 3.8554-.9454 4.9813-2.7899l2.7337-4.5922L16.3935 9.99l4.3944 7.382h-5.8586ZM7.123 17.3694l-3.9083-.0009 5.8586-9.8421 2.9232 4.921-1.9572 3.2892c-.7478 1.1967-1.5972 1.6328-2.9163 1.6328z" /></svg><span>Nuxt</span></li>
@@ -98,7 +94,6 @@
         </div>
       </section>
 
-      <!-- Why: stop sending screenshots -->
       <section class="section" id="why" aria-labelledby="why-title">
         <div class="container">
           <div class="section__head section__head--center">
@@ -167,7 +162,6 @@
         </div>
       </section>
 
-      <!-- Agents and models -->
       <section class="section section--tight" id="agents" aria-labelledby="agents-title">
         <div class="container">
           <div class="section__head section__head--center">
@@ -195,7 +189,20 @@
         </div>
       </section>
 
-      <!-- How: diagram -->
+      <section class="section" id="showcase" aria-labelledby="showcase-title">
+        <div class="container">
+          <div class="section__head section__head--center">
+            <p class="eyebrow" data-reveal>Showcase</p>
+            <h2 id="showcase-title" data-reveal>Original on top. Rebuild below.</h2>
+            <p class="lead" data-reveal>Each example is a smooth session replay from our workspace — original on top, rebuild or adaptation below, looping at 1.5× speed.</p>
+          </div>
+
+          <div class="showcase" data-showcase data-reveal>
+            <noscript><p class="lead">Turn on JavaScript to browse the examples.</p></noscript>
+          </div>
+        </div>
+      </section>
+
       <section class="section section--tight" id="how" aria-labelledby="how-title">
         <div class="container">
           <div class="section__head section__head--center">
@@ -264,138 +271,6 @@
         </div>
       </section>
 
-      <!-- Showcase -->
-      <section class="section" id="showcase" aria-labelledby="showcase-title">
-        <div class="container">
-          <div class="section__head section__head--center">
-            <p class="eyebrow" data-reveal>Showcase</p>
-            <h2 id="showcase-title" data-reveal>Original on top. Rebuild below.</h2>
-            <p class="lead" data-reveal>Each example is a real scrolling recording from our workspace — original on top, rebuild or adaptation below, looping at 1.5× speed.</p>
-          </div>
-
-          <div class="showcase" data-showcase data-reveal>
-            <noscript><p class="lead">Turn on JavaScript to browse the examples.</p></noscript>
-          </div>
-        </div>
-      </section>
-
-      <!-- Motion -->
-      <section class="section section--tight" id="motion">
-        <div class="container">
-          <div class="inverse split split--even">
-            <div data-reveal>
-              <p class="eyebrow eyebrow--inverse">Motion</p>
-              <h2>It sees what moves, and when.</h2>
-              <p class="inverse__lead">Every element that changes while scrolling is recorded and grouped into patterns. The rebuild swaps the same classes at the same point in the viewport, with the same duration and easing.</p>
-              <ul class="ticks ticks--inverse">
-                <li>Reveal patterns and the viewport position they fire at</li>
-                <li>Observer thresholds and root margins</li>
-                <li>CSS and Web Animations: duration, delay, easing, loops</li>
-                <li>Pinned and scrubbed sections, sticky headers</li>
-                <li>Videos, posters, Lottie files, 3D models and sounds saved locally</li>
-              </ul>
-            </div>
-            <figure class="code" data-reveal>
-              <figcaption>routes/1/motion.json</figcaption>
-              <pre><code>{
-  "summary": [
-    "Scroll reveals: 24 element(s) in 3 pattern(s)",
-    "Looping animations: 1 (marquee)",
-    "GSAP ScrollTrigger: 2 trigger(s), 1 pinned"
-  ],
-  "reveals": [{
-    "trigger": "on-enter-viewport",
-    "change": "class: -[opacity-0 translate-y-8]
-               +[opacity-100 translate-y-0]",
-    "count": 18,
-    "revealAt": 0.86
-  }]
-}</code></pre>
-              <p class="code__note">→ <code>&lt;Reveal from="opacity-0 translate-y-8" to="opacity-100 translate-y-0" rootMargin="0px 0px -14% 0px"&gt;</code></p>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <!-- Targets -->
-      <section class="section section--tight" id="targets">
-        <div class="container">
-          <div class="section__head">
-            <p class="eyebrow" data-reveal>Targets</p>
-            <h2 data-reveal>Same layers, four frameworks.</h2>
-            <p class="lead" data-reveal>Screens, modules, features, components and styles in every target, with an architecture lint that keeps imports pointing one way.</p>
-          </div>
-          <div class="targets">
-            <article class="card card--soft" data-reveal>
-              <h3>Next.js 16</h3>
-              <p class="card__meta">App Router · static export</p>
-              <pre><code>src/app/pricing/page.tsx
-src/screens/pricing/sections/
-src/modules/pricing/
-src/features/motion/</code></pre>
-            </article>
-            <article class="card card--soft" data-reveal>
-              <h3>React + Vite</h3>
-              <p class="card__meta">React Router · lazy screens</p>
-              <pre><code>src/app/router.tsx
-src/screens/pricing/sections/
-src/modules/pricing/
-src/features/motion/</code></pre>
-            </article>
-            <article class="card card--soft" data-reveal>
-              <h3>Vue + Vite</h3>
-              <p class="card__meta">Vue Router · SFCs</p>
-              <pre><code>src/app/router.ts
-src/screens/pricing/*.vue
-src/modules/pricing/
-src/features/motion/</code></pre>
-            </article>
-            <article class="card card--soft" data-reveal>
-              <h3>SvelteKit</h3>
-              <p class="card__meta">Svelte 5 · prerendered</p>
-              <pre><code>src/routes/pricing/+page.svelte
-src/lib/screens/pricing/
-src/lib/modules/pricing/
-src/lib/features/motion/</code></pre>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Scope -->
-      <section class="section section--tight" id="scope">
-        <div class="container">
-          <div class="section__head">
-            <p class="eyebrow" data-reveal>Scope</p>
-            <h2 data-reveal>What it can and can't do.</h2>
-          </div>
-          <div class="scope">
-            <div class="card card--soft" data-reveal>
-              <h3>Works well on</h3>
-              <ul class="ticks">
-                <li>Landing pages, marketing sites, portfolios, docs and blogs that open without a login</li>
-                <li>Sites with several pages, built with any tool</li>
-                <li>Scroll animations, carousels, Lottie files, background videos and three.js scenes as a start</li>
-                <li>One section of a page, fitted into your own project</li>
-                <li>Your existing codebase: your folders, components, styles and animation library</li>
-                <li>A faithful rebuild of a site you own, in another framework</li>
-              </ul>
-            </div>
-            <div class="card card--line" data-reveal>
-              <h3>Does not do</h3>
-              <ul class="crosses">
-                <li>Servers, APIs, logins, payments, or pages behind a login</li>
-                <li>App-like screens such as editors, dashboards and checkouts</li>
-                <li>Another brand's identity: when you adapt, its logo, copy and images stay out</li>
-                <li>Exact copies of sites you don't own</li>
-                <li>Changes to your files you haven't approved</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Install -->
       <section class="section section--tight" id="install">
         <div class="container">
           <div class="section__head">
@@ -444,7 +319,119 @@ Show me the plan before you change any of my files.</code></pre><button class="c
         </div>
       </section>
 
-      <!-- CTA -->
+      <section class="section section--tight" id="motion">
+        <div class="container">
+          <div class="inverse split split--even">
+            <div data-reveal>
+              <p class="eyebrow eyebrow--inverse">Motion</p>
+              <h2>It sees what moves, and when.</h2>
+              <p class="inverse__lead">Every element that changes while scrolling is recorded and grouped into patterns. The rebuild swaps the same classes at the same point in the viewport, with the same duration and easing.</p>
+              <ul class="ticks ticks--inverse">
+                <li>Reveal patterns and the viewport position they fire at</li>
+                <li>Observer thresholds and root margins</li>
+                <li>CSS and Web Animations: duration, delay, easing, loops</li>
+                <li>Pinned and scrubbed sections, sticky headers</li>
+                <li>Videos, posters, Lottie files, 3D models and sounds saved locally</li>
+              </ul>
+            </div>
+            <figure class="code" data-reveal>
+              <figcaption>routes/1/motion.json</figcaption>
+              <pre><code>{
+  "summary": [
+    "Scroll reveals: 24 element(s) in 3 pattern(s)",
+    "Looping animations: 1 (marquee)",
+    "GSAP ScrollTrigger: 2 trigger(s), 1 pinned"
+  ],
+  "reveals": [{
+    "trigger": "on-enter-viewport",
+    "change": "class: -[opacity-0 translate-y-8]
+               +[opacity-100 translate-y-0]",
+    "count": 18,
+    "revealAt": 0.86
+  }]
+}</code></pre>
+              <p class="code__note">→ <code>&lt;Reveal from="opacity-0 translate-y-8" to="opacity-100 translate-y-0" rootMargin="0px 0px -14% 0px"&gt;</code></p>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="targets">
+        <div class="container">
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>Targets</p>
+            <h2 data-reveal>Same layers, four frameworks.</h2>
+            <p class="lead" data-reveal>Screens, modules, features, components and styles in every target, with an architecture lint that keeps imports pointing one way.</p>
+          </div>
+          <div class="targets">
+            <article class="card card--soft" data-reveal>
+              <h3>Next.js 16</h3>
+              <p class="card__meta">App Router · static export</p>
+              <pre><code>src/app/pricing/page.tsx
+src/screens/pricing/sections/
+src/modules/pricing/
+src/features/motion/</code></pre>
+            </article>
+            <article class="card card--soft" data-reveal>
+              <h3>React + Vite</h3>
+              <p class="card__meta">React Router · lazy screens</p>
+              <pre><code>src/app/router.tsx
+src/screens/pricing/sections/
+src/modules/pricing/
+src/features/motion/</code></pre>
+            </article>
+            <article class="card card--soft" data-reveal>
+              <h3>Vue + Vite</h3>
+              <p class="card__meta">Vue Router · SFCs</p>
+              <pre><code>src/app/router.ts
+src/screens/pricing/*.vue
+src/modules/pricing/
+src/features/motion/</code></pre>
+            </article>
+            <article class="card card--soft" data-reveal>
+              <h3>SvelteKit</h3>
+              <p class="card__meta">Svelte 5 · prerendered</p>
+              <pre><code>src/routes/pricing/+page.svelte
+src/lib/screens/pricing/
+src/lib/modules/pricing/
+src/lib/features/motion/</code></pre>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="scope">
+        <div class="container">
+          <div class="section__head">
+            <p class="eyebrow" data-reveal>Scope</p>
+            <h2 data-reveal>What it can and can't do.</h2>
+          </div>
+          <div class="scope">
+            <div class="card card--soft" data-reveal>
+              <h3>Works well on</h3>
+              <ul class="ticks">
+                <li>Landing pages, marketing sites, portfolios, docs and blogs that open without a login</li>
+                <li>Sites with several pages, built with any tool</li>
+                <li>Scroll animations, carousels, Lottie files, background videos and three.js scenes as a start</li>
+                <li>One section of a page, fitted into your own project</li>
+                <li>Your existing codebase: your folders, components, styles and animation library</li>
+                <li>A faithful rebuild of a site you own, in another framework</li>
+              </ul>
+            </div>
+            <div class="card card--line" data-reveal>
+              <h3>Does not do</h3>
+              <ul class="crosses">
+                <li>Servers, APIs, logins, payments, or pages behind a login</li>
+                <li>App-like screens such as editors, dashboards and checkouts</li>
+                <li>Another brand's identity: when you adapt, its logo, copy and images stay out</li>
+                <li>Exact copies of sites you don't own</li>
+                <li>Changes to your files you haven't approved</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="cta">
         <div class="container cta__inner" data-reveal>
           <svg class="cta__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mark" /></svg>
@@ -468,7 +455,6 @@ Show me the plan before you change any of my files.</code></pre><button class="c
       </div>
     </footer>
 
-    <!-- The mark, drawn once and reused. Colors follow the theme. -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="mark" viewBox="0 0 64 64">
         <rect width="64" height="64" rx="20" fill="var(--sw-ink)" />

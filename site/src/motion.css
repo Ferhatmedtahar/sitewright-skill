@@ -1,0 +1,37 @@
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.is-theming,
+:root.is-theming * {
+  transition: none !important;
+}
+
+[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translateY(var(--sw-reveal-distance));
+}
+
+[data-reveal='shown'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--sw-duration-slow) var(--sw-ease) var(--reveal-delay, 0ms),
+    transform var(--sw-duration-slow) var(--sw-ease) var(--reveal-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .logos__track,
+  .mark__eyes {
+    animation: none;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,31 +1,22 @@
-/* Copy of docs/brand/tokens.css — keep them in sync. */
-/*
- * sitewright design tokens.
- * Monochrome and very rounded: ink on white, flat surfaces, big tight headlines.
- * Used by the showcase site (site/) and anything else that carries the brand.
- * Light is the default; dark applies with prefers-color-scheme or [data-theme='dark'].
- */
 :root {
   color-scheme: light;
 
-  /* Color (light) */
   --sw-bg: #ffffff;
-  --sw-surface: #f4f4f4; /* panels, ghost buttons, chips */
-  --sw-surface-2: #ebebeb; /* hover on surface, raised inside a panel */
-  --sw-line: #e3e3e3; /* 1px borders, dividers */
-  --sw-ink: #141414; /* text, primary buttons, the mark */
-  --sw-ink-2: #3d3d3d; /* secondary text */
-  --sw-muted: #6b6b6b; /* captions, leads (5.3:1 on white) */
-  --sw-quiet: #adadad; /* decoration and large text only (2.3:1) */
-  --sw-inverse: #141414; /* inverse panels */
+  --sw-surface: #f4f4f4; 
+  --sw-surface-2: #ebebeb; 
+  --sw-line: #e3e3e3; 
+  --sw-ink: #141414; 
+  --sw-ink-2: #3d3d3d; 
+  --sw-muted: #6b6b6b; 
+  --sw-quiet: #adadad; 
+  --sw-inverse: #141414; 
   --sw-on-inverse: #ffffff;
   --sw-on-inverse-muted: #a3a3a3;
   --sw-ok: #141414;
-  --sw-code-bg: #141414; /* code blocks stay dark in both themes */
+  --sw-code-bg: #141414; 
   --sw-code-text: #f2f2f2;
   --sw-no: #6b6b6b;
 
-  /* Type */
   --sw-font-display: 'Bricolage Grotesque', 'Geist', ui-sans-serif, system-ui, sans-serif;
   --sw-font-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sw-font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -33,9 +24,9 @@
   --sw-weight-body: 456;
   --sw-weight-strong: 600;
   --sw-tracking-display: -0.6px;
-  --sw-text-hero: 44px; /* 60px from 768px, 80px from 1200px */
-  --sw-text-section: 32px; /* 44px from 768px */
-  --sw-text-cta: 32px; /* 44px from 768px, 60px from 1200px */
+  --sw-text-hero: 44px; 
+  --sw-text-section: 32px; 
+  --sw-text-cta: 32px; 
   --sw-text-card: 20px;
   --sw-text-lead: 18px;
   --sw-text-body: 16px;
@@ -45,7 +36,6 @@
   --sw-leading-tight: 1.3;
   --sw-leading-body: 1.38;
 
-  /* Space (4px grid) */
   --sw-space-1: 4px;
   --sw-space-2: 8px;
   --sw-space-3: 12px;
@@ -56,32 +46,27 @@
   --sw-space-20: 80px;
   --sw-space-30: 120px;
 
-  /* Shape (flat: no shadows) */
-  --sw-radius-xs: 6px; /* inputs */
-  --sw-radius-sm: 12px; /* code, small tiles */
-  --sw-radius-chip: 18px; /* icon chips */
+  --sw-radius-xs: 6px; 
+  --sw-radius-sm: 12px; 
+  --sw-radius-chip: 18px; 
   --sw-radius-button: 20px;
   --sw-radius-card: 24px;
   --sw-radius-panel: 32px;
   --sw-radius-pill: 9999px;
 
-  /* Layout */
   --sw-container: 1264px;
   --sw-gutter: 24px;
   --sw-reading: 62ch;
 
-  /* Motion */
   --sw-duration-fast: 150ms;
   --sw-duration: 300ms;
   --sw-duration-slow: 600ms;
   --sw-ease: cubic-bezier(0.2, 0, 0, 1);
   --sw-reveal-distance: 16px;
 
-  /* Focus */
   --sw-focus: 2px solid currentColor;
   --sw-focus-offset: 4px;
 
-  /* Layers */
   --sw-z-nav: 9999;
   --sw-z-top: 2147483647;
 }

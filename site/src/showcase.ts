@@ -1,5 +1,3 @@
-// Showcase: real looping scroll recordings comparing each original site on top
-// with our rebuild or adaptation below.
 import data from './showcase.json'
 
 type ToolId = 'deepseek' | 'opencode' | 'claude' | 'gemini' | 'antigravity'
@@ -16,6 +14,9 @@ type Example = {
   note: string
   disclaimer?: string
 }
+type Child = Node | string
+type VideoKind = 'original' | 'ours'
+type VideoFrame = { figure: HTMLElement; video: HTMLVideoElement }
 
 const examples = data.examples as Example[]
 
@@ -26,12 +27,8 @@ const TARGETS: Record<string, string> = {
   sveltekit: 'SvelteKit',
 }
 
-// Recordings are pre-encoded at 1.3× real-time.
-const ENCODED_SPEED = 1.3
-const BASE_REAL_SPEED = 1.5
-const FAST_REAL_SPEED = 2
-const BASE_RATE = BASE_REAL_SPEED / ENCODED_SPEED
-const FAST_RATE = FAST_REAL_SPEED / ENCODED_SPEED
+const BASE_RATE = 1.5
+const FAST_RATE = 2
 
 const AGENT_ICON_LABELS: Record<ToolId, string> = {
   claude: 'Claude Code',
@@ -41,64 +38,67 @@ const AGENT_ICON_LABELS: Record<ToolId, string> = {
   antigravity: 'Antigravity',
 }
 
-function getReusedIcon(id: ToolId): SVGElement | null {
-  const targetName = AGENT_ICON_LABELS[id]
-  const items = document.querySelectorAll('.agents__list li')
-  for (const li of items) {
-    const label = li.querySelector('span')?.textContent?.trim()
-    if (label === targetName) {
-      const svg = li.querySelector('svg')
-      if (!svg) return null
-      const clone = svg.cloneNode(true) as SVGElement
-      clone.classList.add('tool-pill__icon')
-      clone.setAttribute('aria-hidden', 'true')
-      // Avoid duplicate mask/filter IDs inside cloned Antigravity SVG
-      if (id === 'antigravity') {
-        clone.querySelectorAll('[id]').forEach((node) => {
-          node.id = `${node.id}-sc`
-        })
-        clone.querySelectorAll('[mask], [filter]').forEach((node) => {
-          const m = node.getAttribute('mask')
-          const f = node.getAttribute('filter')
-          if (m) node.setAttribute('mask', m.replace(/url\(#([^)]+)\)/g, 'url(#$1-sc)'))
-          if (f) node.setAttribute('filter', f.replace(/url\(#([^)]+)\)/g, 'url(#$1-sc)'))
-        })
-      }
-      return clone
-    }
-  }
-  return null
-}
-
-const videoSrc = (e: Example, kind: 'original' | 'ours') =>
-  `${import.meta.env.BASE_URL}recordings/${e.slug}/${e.slug}-${kind}.mp4`
+const videoSrc = (example: Example, kind: VideoKind) =>
+  `${import.meta.env.BASE_URL}recordings/v2/${example.slug}/${example.slug}-${kind}.mp4`
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs: Record<string, string> = {},
-  ...kids: (Node | string)[]
+  ...children: Child[]
 ) {
   const node = document.createElement(tag)
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v)
-  node.append(...kids)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+  node.append(...children)
   return node
 }
 
-function makeVideoFrame(kind: 'original' | 'ours', e: Example, playbackRate: number) {
+function buildIconLibrary() {
+  const icons = new Map<string, SVGElement>()
+  for (const item of document.querySelectorAll<HTMLLIElement>('.agents__list li')) {
+    const label = item.querySelector('span')?.textContent?.trim()
+    const svg = item.querySelector('svg')
+    if (label && svg) icons.set(label, svg)
+  }
+  return icons
+}
+
+function cloneIcon(icons: Map<string, SVGElement>, id: ToolId) {
+  const source = icons.get(AGENT_ICON_LABELS[id])
+  if (!source) return null
+  const clone = source.cloneNode(true) as SVGElement
+  clone.classList.add('tool-pill__icon')
+  clone.setAttribute('aria-hidden', 'true')
+
+  if (id === 'antigravity') {
+    clone.querySelectorAll<SVGElement>('[id]').forEach((node) => {
+      node.id = `${node.id}-sc`
+    })
+    clone.querySelectorAll<SVGElement>('[mask], [filter]').forEach((node) => {
+      for (const attr of ['mask', 'filter']) {
+        const value = node.getAttribute(attr)
+        if (value) node.setAttribute(attr, value.replace(/url\(#([^)]+)\)/g, 'url(#$1-sc)'))
+      }
+    })
+  }
+
+  return clone
+}
+
+function makeVideoFrame(icons: Map<string, SVGElement>, kind: VideoKind, example: Example, playbackRate: number): VideoFrame {
   const badgeText =
     kind === 'original'
-      ? `Original · ${e.title}`
-      : `${e.kindLabel} · ${TARGETS[e.target] ?? e.target}`
+      ? `Original · ${example.title}`
+      : `${example.kindLabel} · ${TARGETS[example.target] ?? example.target}`
+
   const head = el(
     'div',
     { class: 'frame__head' },
     el('span', { class: kind === 'original' ? 'badge' : 'badge badge--ink' }, badgeText),
   )
 
-  const body = el('div', { class: 'frame__body frame__body--video' })
   const video = el('video', {
     class: 'frame__video',
-    src: videoSrc(e, kind),
+    src: videoSrc(example, kind),
     autoplay: '',
     loop: '',
     muted: '',
@@ -115,133 +115,138 @@ function makeVideoFrame(kind: 'original' | 'ours', e: Example, playbackRate: num
     video.playbackRate = playbackRate
     video.play().catch(() => {})
   })
-  body.append(video)
 
-  return {
-    figure: el('figure', { class: `frame frame--${kind === 'ours' ? 'rebuild' : 'original'}` }, head, body),
-    video,
-  }
+  const body = el('div', { class: 'frame__body frame__body--video' }, video)
+  const figure = el('figure', { class: `frame frame--${kind === 'ours' ? 'rebuild' : 'original'}` }, head, body)
+  return { figure, video }
 }
 
-function infoCard(e: Example) {
+function infoCard(icons: Map<string, SVGElement>, example: Example) {
   const toolWrap = el('div', { class: 'tools' })
-  for (const tool of e.tools) {
+  for (const tool of example.tools) {
     const pill = el('span', { class: 'tool-pill' })
-    const icon = getReusedIcon(tool.id)
+    const icon = cloneIcon(icons, tool.id)
     if (icon) pill.append(icon)
     pill.append(el('span', {}, tool.label))
     toolWrap.append(pill)
   }
 
   const rows = el('dl', { class: 'metrics__list' })
-  const add = (k: string, val: string) => rows.append(el('div', {}, el('dt', {}, k), el('dd', {}, val)))
-  add('Mode', e.kindLabel)
-  add('Prompts', e.prompts)
-  add('Stack', TARGETS[e.target] ?? e.target)
-  add('Playback', '1.5× looping MP4')
+  const addRow = (label: string, value: string) => {
+    rows.append(el('div', {}, el('dt', {}, label), el('dd', {}, value)))
+  }
+  addRow('Mode', example.kindLabel)
+  addRow('Prompts', example.prompts)
+  addRow('Stack', TARGETS[example.target] ?? example.target)
+  addRow('Playback', '1.5× smooth replay (MP4)')
 
-  const kids: (Node | string)[] = [
+  const children: Child[] = [
     el(
       'div',
       { class: 'metrics__top' },
-      el('span', { class: e.kind === 'attempt' ? 'badge' : 'badge badge--ink' }, e.prompts),
-      el('h3', { class: 'metrics__title' }, e.title),
+      el('span', { class: example.kind === 'attempt' ? 'badge' : 'badge badge--ink' }, example.prompts),
+      el('h3', { class: 'metrics__title' }, example.title),
     ),
-    el('p', { class: 'metrics__desc' }, e.note),
+    el('p', { class: 'metrics__desc' }, example.note),
   ]
 
-  if (e.disclaimer) {
-    kids.push(el('p', { class: 'metrics__disclaimer' }, e.disclaimer))
+  if (example.disclaimer) {
+    children.push(el('p', { class: 'metrics__disclaimer' }, example.disclaimer))
   }
 
-  kids.push(
+  children.push(
     el('div', { class: 'tools-block' }, el('p', { class: 'tools-block__label' }, 'Built with'), toolWrap),
     rows,
     el(
       'a',
-      { class: 'metrics__link', href: e.url, target: '_blank', rel: 'noopener noreferrer' },
-      `Open ${new URL(e.url).hostname.replace(/^www\./, '')} ↗`,
+      { class: 'metrics__link', href: example.url, target: '_blank', rel: 'noopener noreferrer' },
+      `Open ${new URL(example.url).hostname.replace(/^www\./, '')} ↗`,
     ),
   )
 
-  return el('div', { class: 'metrics' }, ...kids)
+  return el('div', { class: 'metrics' }, ...children)
 }
 
-export function mountShowcase(root: HTMLElement, _statsRoot: HTMLElement | null) {
+export function mountShowcase(root: HTMLElement) {
+  const icons = buildIconLibrary()
   let current = examples[0]
-  // Default is always 1.5× real-time; optional 2× toggle if visitor wants it faster.
   let fast = false
-  const currentRate = () => (fast ? FAST_RATE : BASE_RATE)
 
-  const tabs = el('div', { class: 'seg seg--scroll', role: 'tablist', 'aria-label': 'Examples' })
-  const controls = el('div', { class: 'showcase__controls' })
-  const stage = el('div', { class: 'showcase__stage', role: 'tabpanel' })
-  const tabsWrap = el('div', { class: 'tabs-scroll' }, tabs)
-  root.replaceChildren(el('div', { class: 'showcase__bar' }, tabsWrap, controls), stage)
+  const rate = () => (fast ? FAST_RATE : BASE_RATE)
 
-  const openCompareModal = (e: Example, trigger: HTMLElement) => {
-    const existing = document.querySelector<HTMLElement>('.compare-modal')
-    if (existing) existing.remove()
+  const setRate = (videos: Iterable<HTMLVideoElement>, nextRate: number) => {
+    for (const video of videos) {
+      video.defaultPlaybackRate = nextRate
+      video.playbackRate = nextRate
+    }
+  }
 
-    const r = currentRate()
-    // Sync start timestamps with the inline videos when available
-    const inlineVideos = stage.querySelectorAll('video')
-    const startOrig = inlineVideos[0]?.currentTime ?? 0
+  const replay = (container: ParentNode) => {
+    const nextRate = rate()
+    container.querySelectorAll<HTMLVideoElement>('video').forEach((video) => {
+      video.currentTime = 0
+      video.playbackRate = nextRate
+      video.play().catch(() => {})
+    })
+  }
+
+  const toggleFast = (stage: HTMLElement) => {
+    fast = !fast
+    const nextRate = rate()
+    document.querySelectorAll<HTMLButtonElement>('.speed-toggle').forEach((button) => {
+      button.setAttribute('aria-pressed', String(fast))
+    })
+    setRate(stage.querySelectorAll<HTMLVideoElement>('video'), nextRate)
+    setRate(document.querySelectorAll<HTMLVideoElement>('.compare-modal video'), nextRate)
+  }
+
+  const openCompareModal = (example: Example, trigger: HTMLElement, stage: HTMLElement) => {
+    document.querySelector('.compare-modal')?.remove()
+
+    const inlineVideos = stage.querySelectorAll<HTMLVideoElement>('video')
+    const startOriginal = inlineVideos[0]?.currentTime ?? 0
     const startOurs = inlineVideos[1]?.currentTime ?? 0
+    const playbackRate = rate()
 
     const backdrop = el('div', {
       class: 'compare-modal',
       role: 'dialog',
       'aria-modal': 'true',
-      'aria-label': `${e.title} side-by-side comparison`,
+      'aria-label': `${example.title} side-by-side comparison`,
     })
     const panel = el('div', { class: 'compare-modal__panel' })
 
-    const origFrame = makeVideoFrame('original', e, r)
-    const oursFrame = makeVideoFrame('ours', e, r)
-    origFrame.video.addEventListener('loadedmetadata', () => {
-      if (Number.isFinite(startOrig) && startOrig > 0) origFrame.video.currentTime = startOrig
-    }, { once: true })
-    oursFrame.video.addEventListener('loadedmetadata', () => {
-      if (Number.isFinite(startOurs) && startOurs > 0) oursFrame.video.currentTime = startOurs
-    }, { once: true })
+    const originalFrame = makeVideoFrame(icons, 'original', example, playbackRate)
+    const oursFrame = makeVideoFrame(icons, 'ours', example, playbackRate)
+    originalFrame.video.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (Number.isFinite(startOriginal) && startOriginal > 0) originalFrame.video.currentTime = startOriginal
+      },
+      { once: true },
+    )
+    oursFrame.video.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (Number.isFinite(startOurs) && startOurs > 0) oursFrame.video.currentTime = startOurs
+      },
+      { once: true },
+    )
 
-    const modalFastBtn = el(
+    const fastButton = el(
       'button',
       { type: 'button', class: 'seg__btn speed-toggle', 'aria-pressed': String(fast) },
       '2× speed',
     )
-    const modalReplayBtn = el('button', { type: 'button', class: 'seg__btn replay-btn' }, '↻ Replay')
-    const closeBtn = el(
+    const replayButton = el('button', { type: 'button', class: 'seg__btn replay-btn' }, '↻ Replay')
+    const closeButton = el(
       'button',
       { type: 'button', class: 'seg__btn compare-modal__close', 'aria-label': 'Close comparison dialog' },
       '✕ Close',
     )
 
-    modalFastBtn.addEventListener('click', () => {
-      fast = !fast
-      const next = currentRate()
-      modalFastBtn.setAttribute('aria-pressed', String(fast))
-      const mainToggle = controls.querySelector<HTMLButtonElement>('.speed-toggle')
-      if (mainToggle) mainToggle.setAttribute('aria-pressed', String(fast))
-      panel.querySelectorAll('video').forEach((v) => {
-        v.defaultPlaybackRate = next
-        v.playbackRate = next
-      })
-      stage.querySelectorAll('video').forEach((v) => {
-        v.defaultPlaybackRate = next
-        v.playbackRate = next
-      })
-    })
-
-    modalReplayBtn.addEventListener('click', () => {
-      const next = currentRate()
-      panel.querySelectorAll('video').forEach((v) => {
-        v.currentTime = 0
-        v.playbackRate = next
-        v.play().catch(() => {})
-      })
-    })
+    fastButton.addEventListener('click', () => toggleFast(stage))
+    replayButton.addEventListener('click', () => replay(panel))
 
     const header = el(
       'div',
@@ -249,47 +254,35 @@ export function mountShowcase(root: HTMLElement, _statsRoot: HTMLElement | null)
       el(
         'div',
         { class: 'compare-modal__titles' },
-        el('h3', { class: 'compare-modal__title' }, e.title),
-        el('span', { class: 'badge' }, e.kindLabel),
-        el('span', { class: 'badge' }, e.prompts),
+        el('h3', { class: 'compare-modal__title' }, example.title),
+        el('span', { class: 'badge' }, example.kindLabel),
+        el('span', { class: 'badge' }, example.prompts),
       ),
-      el('div', { class: 'compare-modal__actions' }, modalFastBtn, modalReplayBtn, closeBtn),
+      el('div', { class: 'compare-modal__actions' }, fastButton, replayButton, closeButton),
     )
 
-    const grid = el('div', { class: 'compare-modal__grid' }, origFrame.figure, oursFrame.figure)
+    const grid = el('div', { class: 'compare-modal__grid' }, originalFrame.figure, oursFrame.figure)
     panel.append(header, grid)
     backdrop.append(panel)
     document.body.append(backdrop)
     document.body.style.overflow = 'hidden'
 
-    // Compute exact offset from the "Compare" button so the dialog scales out of / back into it.
     const computeOrigin = () => {
-      const btnRect = trigger.getBoundingClientRect()
+      const buttonRect = trigger.getBoundingClientRect()
       const panelRect = panel.getBoundingClientRect()
-      const dx = btnRect.left + btnRect.width / 2 - (panelRect.left + panelRect.width / 2)
-      const dy = btnRect.top + btnRect.height / 2 - (panelRect.top + panelRect.height / 2)
-      const sx = Math.max(0.08, btnRect.width / Math.max(1, panelRect.width))
-      const sy = Math.max(0.08, btnRect.height / Math.max(1, panelRect.height))
+      const dx = buttonRect.left + buttonRect.width / 2 - (panelRect.left + panelRect.width / 2)
+      const dy = buttonRect.top + buttonRect.height / 2 - (panelRect.top + panelRect.height / 2)
+      const sx = Math.max(0.08, buttonRect.width / Math.max(1, panelRect.width))
+      const sy = Math.max(0.08, buttonRect.height / Math.max(1, panelRect.height))
       panel.style.setProperty('--from-x', `${dx}px`)
       panel.style.setProperty('--from-y', `${dy}px`)
-      panel.style.setProperty('--from-sx', `${sx.toFixed(4)}`)
-      panel.style.setProperty('--from-sy', `${sy.toFixed(4)}`)
+      panel.style.setProperty('--from-sx', sx.toFixed(4))
+      panel.style.setProperty('--from-sy', sy.toFixed(4))
     }
 
-    computeOrigin()
-    // Double rAF guarantees the browser paints the initial button-origin state before animating.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        backdrop.classList.add('is-open')
-        origFrame.video.play().catch(() => {})
-        oursFrame.video.play().catch(() => {})
-        closeBtn.focus()
-      })
-    })
-
     let closing = false
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') close()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
     }
     const close = () => {
       if (closing) return
@@ -305,78 +298,81 @@ export function mountShowcase(root: HTMLElement, _statsRoot: HTMLElement | null)
       }, 520)
     }
 
+    computeOrigin()
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        backdrop.classList.add('is-open')
+        originalFrame.video.play().catch(() => {})
+        oursFrame.video.play().catch(() => {})
+        closeButton.focus()
+      })
+    })
+
     document.addEventListener('keydown', onKey)
-    closeBtn.addEventListener('click', close)
-    backdrop.addEventListener('click', (ev) => {
-      if (ev.target === backdrop) close()
+    closeButton.addEventListener('click', close)
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) close()
+    })
+  }
+
+  const tabs = el('div', { class: 'seg seg--scroll', role: 'tablist', 'aria-label': 'Examples' })
+  const controls = el('div', { class: 'showcase__controls' })
+  const stage = el('div', { class: 'showcase__stage', role: 'tabpanel' })
+  const tabsWrap = el('div', { class: 'tabs-scroll' }, tabs)
+
+  const fastButton = el(
+    'button',
+    { type: 'button', class: 'seg__btn speed-toggle', 'aria-pressed': String(fast) },
+    '2× speed',
+  )
+  const replayButton = el('button', { type: 'button', class: 'seg__btn replay-btn' }, '↻ Replay')
+  const compareButton = el(
+    'button',
+    { type: 'button', class: 'seg__btn compare-btn', 'aria-haspopup': 'dialog' },
+    '⤢ Compare',
+  )
+
+  fastButton.addEventListener('click', () => toggleFast(stage))
+  replayButton.addEventListener('click', () => replay(stage))
+  compareButton.addEventListener('click', () => openCompareModal(current, compareButton, stage))
+  controls.append(compareButton, fastButton, replayButton)
+
+  const tabButtons = examples.map((example) => {
+    const button = el(
+      'button',
+      { type: 'button', role: 'tab', class: 'seg__btn', 'aria-selected': 'false' },
+      example.title,
+    )
+    if (example.kind === 'attempt') button.classList.add('seg__btn--muted')
+    button.addEventListener('click', () => {
+      if (current === example) return
+      current = example
+      syncTabs()
+      draw()
+      const target = button.offsetLeft - (tabsWrap.clientWidth - button.offsetWidth) / 2
+      tabsWrap.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
+    })
+    return button
+  })
+
+  const syncTabs = () => {
+    tabButtons.forEach((button, index) => {
+      button.setAttribute('aria-selected', String(examples[index] === current))
     })
   }
 
   const draw = () => {
-    tabs.replaceChildren(
-      ...examples.map((e) => {
-        const b = el(
-          'button',
-          { type: 'button', role: 'tab', class: 'seg__btn', 'aria-selected': String(e === current) },
-          e.title,
-        )
-        if (e.kind === 'attempt') b.classList.add('seg__btn--muted')
-        b.addEventListener('click', () => {
-          current = e
-          draw()
-          // Scroll only the horizontal tab strip — never shift the outer page viewport.
-          const activeBtn = tabs.querySelector<HTMLButtonElement>('[aria-selected="true"]')
-          if (activeBtn) {
-            const target = activeBtn.offsetLeft - (tabsWrap.clientWidth - activeBtn.offsetWidth) / 2
-            tabsWrap.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
-          }
-        })
-        return b
-      }),
-    )
-
-    const fastBtn = el(
-      'button',
-      { type: 'button', class: 'seg__btn speed-toggle', 'aria-pressed': String(fast) },
-      '2× speed',
-    )
-    fastBtn.addEventListener('click', () => {
-      fast = !fast
-      const r = currentRate()
-      fastBtn.setAttribute('aria-pressed', String(fast))
-      stage.querySelectorAll('video').forEach((v) => {
-        v.defaultPlaybackRate = r
-        v.playbackRate = r
-      })
-    })
-
-    const replayBtn = el('button', { type: 'button', class: 'seg__btn replay-btn' }, '↻ Replay')
-    replayBtn.addEventListener('click', () => {
-      const r = currentRate()
-      stage.querySelectorAll('video').forEach((v) => {
-        v.currentTime = 0
-        v.playbackRate = r
-        v.play().catch(() => {})
-      })
-    })
-    const compareBtn = el(
-      'button',
-      { type: 'button', class: 'seg__btn compare-btn', 'aria-haspopup': 'dialog' },
-      '⤢ Compare',
-    )
-    compareBtn.addEventListener('click', () => openCompareModal(current, compareBtn))
-
-    controls.replaceChildren(compareBtn, fastBtn, replayBtn)
-
-    const rate = currentRate()
-    const original = makeVideoFrame('original', current, rate)
-    const rebuild = makeVideoFrame('ours', current, rate)
+    const playbackRate = rate()
+    const original = makeVideoFrame(icons, 'original', current, playbackRate)
+    const rebuild = makeVideoFrame(icons, 'ours', current, playbackRate)
     const frames = el('div', { class: 'frames' }, original.figure, rebuild.figure)
-    stage.replaceChildren(frames, infoCard(current))
-
+    stage.replaceChildren(frames, infoCard(icons, current))
     original.video.play().catch(() => {})
     rebuild.video.play().catch(() => {})
   }
 
+  tabs.replaceChildren(...tabButtons)
+  root.replaceChildren(el('div', { class: 'showcase__bar' }, tabsWrap, controls), stage)
+  syncTabs()
   draw()
 }

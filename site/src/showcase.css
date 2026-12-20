@@ -1,5 +1,3 @@
-/* Showcase: scrollable example tabs, stacked looping recordings and per-run details card. */
-
 .showcase {
   overflow-x: clip;
   padding: var(--sw-space-3);
@@ -44,7 +42,6 @@
   flex-shrink: 0;
 }
 
-/* Segmented control */
 .seg {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -124,7 +121,6 @@
   color: var(--sw-bg);
 }
 
-/* Side-by-side compare dialog (cinematic weighted open/close from the Compare button) */
 .compare-modal {
   position: fixed;
   inset: 0;
@@ -193,7 +189,6 @@
     opacity 360ms ease;
 }
 
-/* Subtle staggered arrival on the header and both side-by-side video frames */
 .compare-modal__head,
 .compare-modal__grid .frame {
   opacity: 0;
@@ -292,7 +287,6 @@
   }
 }
 
-/* Stage: stacked video frames + details card */
 .showcase__stage {
   display: grid;
   gap: 12px;
@@ -343,7 +337,6 @@
   object-position: top center;
 }
 
-/* Details card */
 .metrics {
   display: grid;
   gap: var(--sw-space-4);
