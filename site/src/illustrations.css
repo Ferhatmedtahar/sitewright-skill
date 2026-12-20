@@ -3,7 +3,7 @@
 /* ---------- Why: versus ---------- */
 
 .why__title {
-  max-width: 22ch;
+  max-width: 18em;
 }
 
 .versus__card:not(.versus__card--ink) .badge {
@@ -52,129 +52,248 @@
   padding-top: var(--sw-space-6);
 }
 
-/* The mess: tilted screenshots, snippets and a hopeful prompt */
-.mess {
+/* The usual way: a code editor with an agent chat full of pasted screenshots,
+   and a browser behind it being cropped into one more screenshot. */
+.scene {
   position: relative;
-  height: 280px;
+  height: 344px;
   margin-top: var(--sw-space-6);
+  font-size: 12px;
 }
 
-.mess > * {
+.scene__bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--sw-line);
+}
+
+.scene__bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sw-surface-2);
+}
+
+.scene__bar span {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: var(--sw-radius-pill);
+  background: var(--sw-surface);
+  color: var(--sw-muted);
+  font-family: var(--sw-font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.scene__browser {
   position: absolute;
-  transition: transform var(--sw-duration) var(--sw-ease);
-}
-
-.mess__shot {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  width: 52%;
-  height: 168px;
-  padding: 16px;
-  border-radius: 18px;
+  top: 0;
+  right: 0;
+  width: 60%;
+  height: 190px;
+  overflow: hidden;
+  border-radius: 16px;
   background: var(--sw-bg);
   box-shadow: inset 0 0 0 1px var(--sw-line);
+  transform: rotate(3deg);
 }
 
-.mess__shot i {
-  display: block;
+.scene__page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 14px;
+}
+
+.scene__page b {
+  grid-column: 1 / -1;
   height: 8px;
   border-radius: var(--sw-radius-pill);
   background: var(--sw-surface-2);
 }
 
-.mess__shot i:nth-child(1) {
-  width: 70%;
+.scene__page b:first-child {
+  width: 60%;
   height: 14px;
   background: var(--sw-quiet);
 }
 
-.mess__shot i:nth-child(2) {
-  width: 90%;
+.scene__page b:nth-child(3) {
+  width: 80%;
 }
 
-.mess__shot i:nth-child(3) {
-  width: 55%;
-}
-
-.mess__shot b {
-  display: inline-block;
-  height: 40px;
-  margin-top: 6px;
+.scene__page em {
+  grid-column: 1 / -1;
+  height: 44px;
   border-radius: 10px;
   background: var(--sw-surface);
 }
 
-.mess__shot--a {
-  left: 2%;
-  top: 6%;
-  transform: rotate(-7deg);
+.scene__crop {
+  position: absolute;
+  left: 22%;
+  top: 42px;
+  width: 64%;
+  height: 84px;
+  border: 1.5px dashed var(--sw-ink);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--sw-ink) 6%, transparent);
 }
 
-.mess__shot--a b {
-  width: 46%;
-}
-
-.mess__shot--b {
-  right: 2%;
-  top: 22%;
-  grid-template-columns: 1fr 1fr;
-  transform: rotate(5deg);
-}
-
-.mess__shot--b i {
-  grid-column: 1 / -1;
-}
-
-.mess__snip {
-  display: grid;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: var(--sw-radius-sm);
+.scene__crop span {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: var(--sw-radius-pill);
   background: var(--sw-ink);
   color: var(--sw-bg);
-}
-
-.mess__snip code {
-  font-size: 11.5px;
+  font-family: var(--sw-font-mono);
+  font-size: 10.5px;
   white-space: nowrap;
 }
 
-.mess__snip code + code {
-  opacity: 0.6;
+.scene__cross {
+  position: absolute;
+  left: calc(86% - 9px);
+  top: 117px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--sw-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
-.mess__snip--a {
-  left: 10%;
-  bottom: 14%;
-  transform: rotate(4deg);
-}
-
-.mess__snip--b {
-  right: 6%;
-  bottom: 2%;
-  transform: rotate(-5deg);
-}
-
-.mess__bubble {
-  left: 34%;
-  top: 0;
-  padding: 10px 16px;
-  border-radius: 18px 18px 18px 4px;
+.scene__editor {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 86%;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 16px;
   background: var(--sw-bg);
-  box-shadow: inset 0 0 0 1px var(--sw-line);
-  font-size: var(--sw-text-sm);
+  box-shadow: inset 0 0 0 1px var(--sw-line), 0 0 0 6px var(--sw-surface);
+  transform: rotate(-1.5deg);
+}
+
+.scene__body {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  height: calc(100% - 30px);
+}
+
+.scene__code {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  border-right: 1px solid var(--sw-line);
+  color: var(--sw-muted);
+  counter-reset: line;
+}
+
+.scene__code code {
+  overflow: hidden;
+  font-size: 10.5px;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.scene__code code::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 14px;
+  color: var(--sw-quiet);
+}
+
+.scene__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--sw-surface);
+}
+
+.scene__who {
+  color: var(--sw-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.scene__msg {
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--sw-bg);
+  color: var(--sw-ink-2);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.scene__msg--you {
+  align-self: flex-end;
+  max-width: 92%;
+  border-bottom-right-radius: 4px;
+  background: var(--sw-ink);
+  color: var(--sw-bg);
   font-weight: 500;
-  white-space: nowrap;
-  transform: rotate(-2deg);
 }
 
-.versus__card:hover .mess__shot--a {
-  transform: rotate(-10deg) translateY(-4px);
+.scene__thumbs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
-.versus__card:hover .mess__shot--b {
-  transform: rotate(8deg) translateY(4px);
+.scene__thumbs i {
+  width: 30px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(var(--sw-quiet) 0 4px, transparent 4px), color-mix(in srgb, var(--sw-bg) 85%, var(--sw-ink));
+  background-size: 70% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 4px 4px, 0 0;
+}
+
+.scene__input {
+  margin-top: auto;
+  padding: 6px 10px;
+  border-radius: var(--sw-radius-pill);
+  background: var(--sw-bg);
+  color: var(--sw-quiet);
+  font-size: 11px;
+}
+
+.versus__card:hover .scene__browser {
+  transform: rotate(5deg) translateY(-4px);
+}
+
+.scene__browser,
+.scene__editor {
+  transition: transform var(--sw-duration) var(--sw-ease);
+}
+
+@media (max-width: 559px) {
+  .scene {
+    height: 340px;
+  }
+  .scene__browser {
+    width: 84%;
+  }
+  .scene__editor {
+    width: 100%;
+  }
+  .scene__code {
+    display: none;
+  }
+  .scene__body {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* The clean path: one URL in, code and a report out */

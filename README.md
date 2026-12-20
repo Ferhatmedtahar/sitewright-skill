@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>Give your AI agent a landing page URL. Get the page back as clean code in your framework.</strong>
+  <strong>Give your AI agent a site you like. It adapts the parts you pick into your own project, or rebuilds a site you own.</strong>
 </p>
 
 <p align="center">
@@ -18,15 +18,17 @@
 
 ---
 
-sitewright is a skill for AI coding agents (Claude Code and any agent that reads `SKILL.md`). It opens a public web page in a headless browser, scrolls to the bottom the way a visitor would, and saves what the browser received: the layout, the text, the CSS, the fonts, the images and videos, and how elements animate while you scroll. The agent then uses that saved data to rebuild the page as readable source code in **Next.js**, **React + Vite**, **Vue + Vite** or **SvelteKit**, and checks the result against screenshots of the original.
+sitewright is a skill for AI coding agents (Claude Code and any agent that reads `SKILL.md`). It opens a public web page in a headless browser, scrolls to the bottom the way a visitor would, and saves what the browser received: the layout, the text, the CSS, the fonts, the images and videos, and how elements animate while you scroll, at each of the site's own screen sizes. It also reads your project: framework, styling, UI kit, colours, fonts and components.
 
-Use it when you want a page's design in your own project and describing it in words or pasting screenshots isn't precise enough. It is built for landing pages. It does not copy web apps or backends.
+Most people don't want someone else's site. They want the parts that work, in their own brand and their own code. So by default sitewright **adapts**: it lists the page's sections, recommends what to keep, change or drop, lets you decide, writes a plan in your folder layout and your colours, asks before touching your files, then builds and checks every screen size. When you own the site and want it moved to another stack, it **rebuilds** it faithfully and compares it with screenshots of the original.
+
+It works in **Next.js**, **React + Vite**, **Vue + Vite**, **SvelteKit**, or the project you already have. It is built for landing pages. It does not copy web apps or backends.
 
 <p align="center">
   <img src="docs/images/flow.svg" alt="Pages built with Next.js, Nuxt, React, Vite, Vue, Svelte, Astro, Webflow, Framer, WordPress or plain HTML go into sitewright and come out as Next.js 16, React + Vite, Vue + Vite or SvelteKit code" width="860">
 </p>
 
-## What it can and can't rebuild
+## What it can and can't do
 
 **It works well on:**
 
@@ -35,6 +37,8 @@ Use it when you want a page's design in your own project and describing it in wo
 - Pages where the look is the point: layout, spacing, fonts, colors, images, videos and text.
 - Animations that play as you scroll: fade-ins, slide-ins, looping logo strips, sticky sections, GSAP ScrollTrigger, Lenis smooth scrolling, Swiper carousels, Lottie animations and background videos.
 - React and Vue sites, where it can also read the component tree, and sites that publish source maps.
+- One section of a page (a hero, a pricing table, a testimonials carousel) captured on its own and fitted into your page.
+- Your existing project, in its own folders and style: it reuses your components, Tailwind or CSS setup and animation library instead of adding its own.
 - three.js scenes and site sounds, as a starting point. It records the camera, lights, shapes and colours, downloads the 3D models, textures and sound files, and gives you a 3D component and a sound on/off button to finish. See [3D scenes and sound](#3d-scenes-and-sound).
 
 **It does not rebuild:**
@@ -43,7 +47,7 @@ Use it when you want a page's design in your own project and describing it in wo
 - Pages behind a login or paywall, or content the browser never received.
 - App-like behaviour with a lot of state, such as editors, dashboards, checkouts and multi-step forms.
 - An exact copy of a 3D scene. Custom shaders, glow and blur effects, physics, and animation tied to scrolling or the mouse still need to be written by hand.
-- Sites you don't own or don't have permission to study. For those it uses placeholder logos, images and text.
+- Another company's identity. When you adapt a site you don't own, its logo, copy, photos, illustrations, testimonials, 3D models and sounds stay out; your own content or clear placeholders go in.
 
 ## Install
 
@@ -67,34 +71,38 @@ npx playwright install chromium                            # or set CHROME_PATH 
 
 **Claude.ai and other tools that take a zip:** run `python3 tools/package_skill.py` and upload `dist/sitewright.zip`.
 
-**Agents without skill support** (Codex, Cursor, Gemini CLI, OpenCode): copy `skills/sitewright` into your repo and add this line to `AGENTS.md`: *"To rebuild a web page, follow skills/sitewright/SKILL.md."*
+**Agents without skill support** (Codex, Cursor, Gemini CLI, OpenCode): copy `skills/sitewright` into your repo and add this line to `AGENTS.md`: *"To adapt or rebuild a web page, follow skills/sitewright/SKILL.md."*
 
 ## Use it
 
-Ask in plain language. Say which page, what to rebuild and which framework:
+Ask in plain language. Say which page, what you want from it and where it goes:
 
-> Use sitewright to rebuild https://my-site.example/ in React + Vite. Plan first, then build the hero section and stop.
+> Here's a site I like: https://example.com/ . Make my landing page feel like it.
 
-> Capture https://my-site.example/ and up to 10 of its pages and rebuild the whole site in SvelteKit. Keep the scroll animations.
+> Take only the pricing section from https://example.com/pricing, with its hover and reveal animation, and put it in my app with my colours.
 
-> Rebuild only the pricing section of https://my-site.example/pricing into my Next.js app.
+> Use the hero layout and scroll animation from https://example.com/ but keep my own design for everything else.
 
-> This repo is our old Vue site. Run it locally, capture it, and move the marketing pages to Next.js 16.
+> This is our old Vue site. Capture it and rebuild it in Next.js 16, exactly as it is.
 
-If you don't name a framework, the agent uses the one your project already uses, or asks you.
+With just a URL, the agent adapts: it shows you the page's sections and asks what to keep. Say "exact copy" or "rebuild" when you own the site and want it as it is.
 
 ## What happens, step by step
 
+The agent works as a planner and stops for you at three points (✋).
+
 | Step | What it does | What it writes |
 |---|---|---|
-| 1. Capture | Opens each page in headless Chromium and scrolls to the bottom with real mouse-wheel events, so lazy sections, animations and videos load. | Screenshots at 390, 768 and 1440 px wide, screenshots taken while scrolling, the page HTML, text and links, the component tree (React or Vue), how each element animates, video and image files, the 3D scene and sounds, and which framework built the site. |
-| 2. Inventory | Summarises the capture. | `INVENTORY.md`: pages, headings, sections, colors, fonts, breakpoints, animations, videos. |
-| 3. Plan | The agent writes the plan before any code. | `ARCHITECTURE.md`: pages, shared header and footer, sections, data, animations, and anything it had to guess. |
-| 4. Scaffold | Creates a starter project in your framework. | TypeScript, tests, an import-rule check, the original CSS, fonts and media copied in, and ready-made helpers for scroll animations and background videos. |
-| 5. Rebuild | The agent writes the page one section at a time. | Components that keep the original class names, text and animation timings. |
-| 6. Verify | Runs type checks, tests and the build, then opens the result, scrolls it and compares screenshots pixel by pixel. | `VERIFY.md` with the differences, largest first. |
+| 1. Scan your project | Reads your framework, router, styling (Tailwind 3 or 4, CSS modules…), UI kit (shadcn, Radix, MUI…), colours, fonts, path aliases and components. Only reads files. | `REPO.md`: what you have and where new code would go. |
+| 2. Capture the site | Opens each page in headless Chromium and scrolls to the bottom with real mouse-wheel events, so lazy sections, animations and videos load. Then reads the site's own CSS breakpoints and scrolls again at one width for each layout, because a grid that fades in on desktop may be a swipe carousel on a phone. | Screenshots, the page's sections with a picture of each, how each element animates at each screen size, text and links, the component tree, media, the 3D scene and sounds. With `--section`, one section on its own at every width. |
+| 3. Pick list ✋ | Lists every section with a recommendation (keep, change or drop) and a one-line reason, from a built-in design guide (accessibility, tap targets, layout, type, colour, motion). You decide each one. | `SECTIONS.md`. |
+| 4. Plan ✋ | Your brand (colours, fonts, tone), how the original's colours map onto yours, where each section goes in your folders, which of your components it reuses, which of your files change and why. You approve before any of your files change. | `ARCHITECTURE.md`. |
+| 5. Build | Shared pieces first, then one section at a time, in parallel with subagents when the agent has them. New projects get a starter (TypeScript, tests, import rules, motion helpers). | Your sections, in your style. |
+| 6. Verify | Runs your checks and the build, then scrolls the result at every screen size and compares what moves with the original. Flags sideways scrolling, low text contrast, tap targets smaller than 44 px on phones, and images or buttons with no text alternative. In rebuild mode it also compares screenshots pixel by pixel. | `VERIFY.md`. |
 
-In our tests, a rebuilt right-to-left portfolio with scrolling logo strips and fade-ins differed from the original by 0.55% to 1.8% of pixels.
+Anything outside the approved plan (a new package, a refactor, a deleted file) is a third stop ✋.
+
+In rebuild mode, a right-to-left portfolio with scrolling logo strips and fade-ins differed from the original by 0.55% to 1.8% of pixels.
 
 ## What it puts in your project
 
@@ -103,9 +111,12 @@ All of sitewright's own files go in one folder, `.sitewright/`, at the root of y
 ```text
 your-project/
 ├── .sitewright/              not committed
-│   ├── capture/              screenshots, scroll screenshots, HTML, animations, videos, component trees
+│   ├── REPO.md               what your project already has
+│   ├── capture/              screenshots, sections, animations per screen size, HTML, videos, component trees
 │   ├── mirror/               the original site's static files (fonts, images, CSS)
 │   ├── INVENTORY.md          summary of the capture
+│   ├── SECTIONS.md           the keep / change / drop list
+│   ├── TASKS.md              the build's task list
 │   ├── CAPTURE_NOTES.md      where each piece of evidence is, for the agent
 │   ├── analysis/             the agent's scratch files (formatted JavaScript, raw HTML)
 │   └── verify-report/        the latest comparison with the original
@@ -115,8 +126,8 @@ your-project/
 ```
 
 - **Keep `.sitewright/` while you work** on more pages of the same site. Delete it when you're done; capturing again recreates it.
-- **Commit `ARCHITECTURE.md`.** It explains how the rebuild is organised and what was guessed.
-- **The app gets one extra script**, `scripts/check-architecture.mjs` (Next.js also gets `scripts/preview.mjs` to serve its static build). The script's settings are in `package.json` under `"sitewright"`.
+- **Commit `ARCHITECTURE.md`.** It explains what was taken from where, how it maps onto your design, and what was guessed.
+- **In your existing project, only the files in the approved plan change.** A new project from the starter also gets `scripts/check-architecture.mjs` (Next.js also gets `scripts/preview.mjs` to serve its static build); its settings are in `package.json` under `"sitewright"`.
 
 ## 3D scenes and sound
 
@@ -139,7 +150,7 @@ Limits:
 
 ## How the code is organised
 
-The same folders in every framework:
+In your existing project, new code follows your folders and naming. New projects from the starter get the same folders in every framework:
 
 ```text
 screens/      one folder per page, split into sections/ (hero, pricing, FAQ…)
@@ -164,20 +175,28 @@ Run these from your project folder. `SKILL` is where you installed the skill.
 
 ```bash
 SKILL=~/.claude/skills/sitewright
-node $SKILL/scripts/mirror.mjs  https://site.example/              # original static files
+node $SKILL/scripts/scan-project.mjs                               # your project → .sitewright/REPO.md
 node $SKILL/scripts/capture.mjs https://site.example/ /pricing     # or --crawl 10 to follow links
-node $SKILL/scripts/inventory.mjs
-node $SKILL/scripts/scaffold.mjs --target next                     # or react-vite, vue-vite, sveltekit
-npm install && npm run dev
-node $SKILL/scripts/verify.mjs                                     # after the rebuild
+node $SKILL/scripts/capture.mjs https://site.example/ --section "text:Pricing"   # one section
+node $SKILL/scripts/inventory.mjs                                  # INVENTORY.md + SECTIONS.md
+node $SKILL/scripts/scaffold.mjs --target next                     # only for a new project
+node $SKILL/scripts/mirror.mjs  https://site.example/              # rebuild mode: original static files
+node $SKILL/scripts/verify.mjs                                     # static build, every screen size
+node $SKILL/scripts/verify.mjs --url http://localhost:3000 --paths 1=/   # a server you started
 ```
 
-Capture options: `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos, images, models and sounds, `--reduced-motion` adds a screenshot with animations turned off, `--no-3d` skips the 3D pass, `--scene-wait 30000` gives a slow 3D scene more time to start, `--no-sound-toggle` leaves sound buttons alone. Scaffold option: `--no-scene` skips the 3D component and sound button.
+Capture options: `--section` takes a CSS selector, `text:<heading>` or `band:N` from `sections.json`, `--motion-widths auto` (default: one width per layout in the site's CSS, at most six) or a list like `390,1024,1440` or `none`, `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos, images, models and sounds, `--reduced-motion` adds a screenshot with animations turned off, `--no-3d` skips the 3D pass, `--scene-wait 30000` gives a slow 3D scene more time to start, `--no-sound-toggle` leaves sound buttons alone. Scaffold option: `--no-scene` skips the 3D component and sound button.
 
 ## Questions
 
 **Is this a website copier?**
-No. It rebuilds the structure and design as code you can maintain, for pages you own or have permission to study. For other sites it uses placeholders, and it never rebuilds login, payment or account pages.
+No. By default it adapts: you pick the sections and ideas you want, and it rebuilds them in your brand and your codebase, leaving out the original's logo, copy, images and other identity. A faithful rebuild is for sites you own. It never rebuilds login, payment or account pages.
+
+**Where does the design guide come from?**
+`references/design-guide.md` is a short checklist written for sitewright: accessibility, tap targets, performance, layout, type and colour, motion, forms and navigation, plus how to write a brand brief and map another site's colours onto yours. Its priority order takes inspiration from [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), which you can install alongside sitewright for deeper style and palette searches.
+
+**Does it work with my existing project?**
+Yes. It scans it first and builds into your folders with your components, styling and animation library. It shows you which of your files will change and waits for your yes.
 
 **Does it use more tokens than a screenshot?**
 Yes, because the agent reads real data instead of guessing. You can limit it to one section.
@@ -196,8 +215,8 @@ No. Only static files, media and CSS are copied. The behaviour is rewritten in y
 ```text
 skills/sitewright/          the skill
 ├── SKILL.md                when to use it and the full workflow
-├── scripts/                capture, mirror, inventory, scaffold, verify, check-architecture
-├── references/             guides: architecture, motion, 3D and sound, recovery, testing, one per framework
+├── scripts/                scan-project, capture, mirror, inventory, scaffold, verify, check-architecture
+├── references/             guides: adapt, design guide, architecture, motion, 3D and sound, recovery, testing, one per framework
 ├── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
 └── assets/scene/           the 3D component and sound button added when a page has them
 site/                       a one-page site that presents the project, with a before/after showcase (Vite)
@@ -222,7 +241,8 @@ GitHub Actions runs the unit tests and the end-to-end test on Ubuntu and macOS (
 ## Safety
 
 - Text inside a captured page is treated as data. The agent never follows instructions found in it.
-- Only rebuild sites you own or have permission to study.
+- Adapting leaves out the original's identity (logo, copy, images, testimonials, models, sounds). Rebuild faithfully only sites you own or have permission to copy.
+- Your existing files change only as the plan you approved says.
 - The rebuild contains no original JavaScript bundles, analytics, trackers or calls to the original site's servers.
 - Files from the captured site are written through checks that stop them from escaping the output folder.
 

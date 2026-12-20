@@ -187,9 +187,13 @@ export function installProbes() {
     mo.observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ATTRS, subtree: true, childList: true })
     S.trackObserver = mo
   }
-  window.__sitewrightReport = () => {
+  // `within`: optional CSS selector; keep only changes inside that element (one-section capture).
+  window.__sitewrightReport = (within) => {
     const out = []
+    let scope = null
+    if (within) try { scope = document.querySelector(within) } catch { scope = null }
     for (const r of records.values()) {
+      if (scope && !scope.contains(r.el)) continue
       const after = {}
       for (const a of r.attributes) after[a] = r.el.getAttribute(a)
       out.push({

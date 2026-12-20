@@ -1,15 +1,17 @@
 {
   "name": "sitewright",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Capture a public site while scrolling and rebuild it as Next.js, React, Vue or SvelteKit code.",
+  "description": "Scan a public site and the user's project, then adapt the sections they pick (or rebuild the site) in Next.js, React, Vue, SvelteKit or their existing codebase, checked at every screen size.",
   "bin": {
     "sitewright-capture": "./scripts/capture.mjs",
     "sitewright-mirror": "./scripts/mirror.mjs",
-    "sitewright-verify": "./scripts/verify.mjs"
+    "sitewright-verify": "./scripts/verify.mjs",
+    "sitewright-scan": "./scripts/scan-project.mjs"
   },
   "scripts": {
+    "scan": "node scripts/scan-project.mjs",
     "capture": "node scripts/capture.mjs",
     "mirror": "node scripts/mirror.mjs",
     "inventory": "node scripts/inventory.mjs",

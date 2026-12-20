@@ -226,6 +226,11 @@ export function projectConfig(appDir) {
     aliases: cfg.aliases ?? DEFAULT_ALIASES,
     buildDir: cfg.buildDir ?? 'dist',
     spaFallback: cfg.spaFallback ?? true,
+    // adapt: the app takes parts of the captured site and changes them, so pixel diffs are
+    // reference only; rebuild: the app should match the capture.
+    mode: cfg.mode === 'rebuild' ? 'rebuild' : cfg.mode === 'adapt' ? 'adapt' : null,
+    // Captured route number → path in the app, when they differ: { "1": "/", "2": "/pricing" }.
+    routes: cfg.routes ?? {},
   }
 }
 

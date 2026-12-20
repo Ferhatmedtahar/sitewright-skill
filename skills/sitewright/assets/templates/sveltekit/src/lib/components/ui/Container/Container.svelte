@@ -5,4 +5,4 @@
   let { children }: { children?: Snippet } = $props()
 </script>
 
-<div class="container" style="width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 16px">{@render children?.()}</div>
+<div class="container" style="box-sizing: border-box; width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 16px">{@render children?.()}</div>

@@ -9,7 +9,10 @@ import path from 'node:path'
  *     capture/         rendered evidence (screenshots, frames, motion, media…)
  *     mirror/          original static files
  *     analysis/        formatted bundles and other scratch files
+ *     REPO.md          the user's project scan (+ .json)
  *     INVENTORY.md     generated evidence report (+ .json)
+ *     SECTIONS.md      the keep / change / drop pick list
+ *     TASKS.md         the build task list
  *     CAPTURE_NOTES.md evidence map written by scaffold
  *     verify-report/   latest verification run
  *

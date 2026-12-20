@@ -8,7 +8,7 @@ export function Container({ className, style, ...rest }: ContainerProps) {
   return (
     <div
       className={cn('container', className)}
-      style={{ width: '100%', maxWidth: 1200, marginInline: 'auto', paddingInline: 16, ...style }}
+      style={{ boxSizing: 'border-box', width: '100%', maxWidth: 1200, marginInline: 'auto', paddingInline: 16, ...style }}
       {...rest}
     />
   )

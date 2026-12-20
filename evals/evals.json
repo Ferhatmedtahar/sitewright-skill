@@ -113,6 +113,44 @@
         "Lists what was approximated (shaders, post-processing, scroll-linked motion)",
         "Does not commit public/reference/ and tells the user to replace those files before publishing"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Here's a site I like: https://example-saas.test/ . Make my landing page feel like it. My project is this Next.js repo.",
+      "expected_output": "Treats the request as adapt mode, not a copy. Runs scan-project.mjs on the user's repo and captures the site (sections, motion at the site's breakpoints), writes SECTIONS.md with a keep/change/drop recommendation and one-line reason per section, and asks the user to decide each section plus any brand questions their repo didn't answer, in one message. Builds nothing and edits no file before the user answers.",
+      "files": [],
+      "expectations": [
+        "Runs scan-project.mjs and reports the project state, framework and styling it found",
+        "Captures the site and runs inventory so SECTIONS.md exists",
+        "Recommends keep, change or drop for every section with a reason grounded in the capture and the design guide",
+        "Says the original's logos, copy, images and testimonials won't be carried over and what replaces them",
+        "Stops at the pick-list checkpoint: asks the user to decide and does not edit project files yet"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "I only want the pricing section from https://example-saas.test/pricing, with its card hover and reveal animation, added to my existing Vite + React + Tailwind 4 app under my own components. Use my colours.",
+      "expected_output": "Section mode: runs scan-project.mjs, then capture.mjs with --section (heading text or selector) so motion and layout are limited to the pricing section at every tested width. Writes an ARCHITECTURE.md plan that places one PricingSection in the user's components folder, reuses their Button/Card and Tailwind theme tokens, maps the original's colours by role to the user's tokens, lists the existing file that changes (the page that imports it), and asks for approval before editing. After approval builds it with Tailwind utilities (no second styling system), implements the reveal and hover at each breakpoint, and runs verify.mjs with --paths.",
+      "files": [],
+      "expectations": [
+        "Uses capture.mjs --section and reads routes/N/section/ (screenshots and styles per width)",
+        "Places the section in the user's own folder layout from REPO.md, not sitewright's screens/modules layers",
+        "Reuses the user's components and Tailwind tokens instead of copying hex values or adding a new styling system",
+        "Lists existing files it will change and waits for the user's yes before editing them",
+        "Implements the motion for each screen size where it differs and verifies with verify.mjs"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "The rebuild looks right on desktop but the cards animate wrong on my phone. Check every screen size.",
+      "expected_output": "Reads routes/N/breakpoints.json and motion-by-width.json to see which widths the site's CSS defines and how motion differs per size, compares frames/<width>-NN.jpg, runs verify.mjs so each tested width is scrolled and compared (revealed counts app vs capture, sideways scrolling, contrast, tap targets), fixes the phone-width motion (for example a different reveal or no stagger under a breakpoint), and reports per width what now matches and what is still different.",
+      "files": [],
+      "expectations": [
+        "Uses the per-width motion files rather than only the 1440px motion.json",
+        "Runs verify.mjs and reads the Every screen size table",
+        "Fixes motion at the phone width without breaking the desktop width",
+        "Reports results per width, including any sideways scrolling or design-check findings"
+      ]
     }
   ]
 }

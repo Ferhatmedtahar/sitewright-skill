@@ -10,6 +10,7 @@ import path from 'node:path'
 import { buildScenePlan, kindLabel } from './lib/scene.mjs'
 import { extractCssInfo, mergeCssInfo } from './lib/css.mjs'
 import { DEFAULTS, ensureWorkspace } from './lib/workspace.mjs'
+import { sectionLabel, sectionsMarkdown, motionByWidthMarkdown } from './lib/sections.mjs'
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
@@ -139,7 +140,11 @@ for (const [i, dirName] of routeDirs.entries()) {
   const hasPayload = await exists(path.join(dir, 'payload.json'))
   const webgl = await readJson(path.join(dir, 'webgl.json'), null)
   const audio = await readJson(path.join(dir, 'audio.json'), null)
-  routes.push({ index: i + 1, dirName, url, meta, info, components, treeLines: tree ? tree.split('\n').length : 0, shots, motion, media, frames, hasPayload, webgl, audio })
+  const sections = (await readJson(path.join(dir, 'sections.json'), null))?.sections ?? []
+  const motionByWidth = await readJson(path.join(dir, 'motion-by-width.json'), null)
+  const breakpoints = await readJson(path.join(dir, 'breakpoints.json'), null)
+  const section = await readJson(path.join(dir, 'section', 'section.json'), null)
+  routes.push({ index: i + 1, dirName, url, meta, info, components, treeLines: tree ? tree.split('\n').length : 0, shots, motion, media, frames, hasPayload, webgl, audio, sections, motionByWidth, breakpoints, section })
 }
 
 // ---------- CSS ----------
@@ -345,6 +350,12 @@ else {
       if (Object.keys(triggers).length) md.push(`Plays by trigger: ${Object.entries(triggers).map(([k, v]) => `${k} ${v}`).join(', ')}. Details: \`routes/${r.dirName}/audio.json\`.`)
       md.push('')
     }
+    if (r.sections.length) md.push(`Sections: ${r.sections.length} bands, top to bottom: ${r.sections.map((x) => sectionLabel(x)).slice(0, 14).join(' · ')}. Pick list: \`SECTIONS.md\`.`, '')
+    if (r.section) md.push(`Chosen section: \`${r.section.selector}\` (${r.section.how}). Screenshots and layout per width in \`routes/${r.dirName}/section/\` (${(r.section.widths ?? []).join(', ')}px); motion above is limited to it.`, '')
+    if (r.motionByWidth?.widths?.length > 1) {
+      md.push(`Motion by screen size (breakpoints from the site's CSS${r.breakpoints?.conditions?.length ? `: ${r.breakpoints.conditions.length} media queries` : ''}):`, '', motionByWidthMarkdown(r.motionByWidth), '')
+      if (r.motionByWidth.differs) md.push('Some motion only happens at some sizes: build and test each size, not just desktop. Frames per size: `frames/<width>-NN.jpg`, details: `motion/<width>.json`.', '')
+    }
     if (r.hasPayload) md.push(`Framework data payload: \`routes/${r.dirName}/payload.json\` (copy, props and image URLs).`, '')
   }
 }
@@ -442,12 +453,19 @@ if (sceneManifest.length) {
   md.push(Object.entries(byKind).map(([k, v]) => `- ${kindLabel(k)}: ${v}`).join('\n'), '')
 }
 
+// ---------- SECTIONS.md: the pick list ----------
+const sectionsMd = path.join(path.dirname(outMd), 'SECTIONS.md')
+if (routes.some((r) => r.sections.length)) {
+  await writeFile(sectionsMd, sectionsMarkdown(routes.map((r) => ({ index: r.index, url: r.url, sections: r.sections, reveals: r.motion?.reveals ?? [] })), { mode: opt('--mode', 'adapt') }))
+  console.log(`Wrote ${sectionsMd}`)
+}
+
 md.push('## Suggested next steps', '')
-md.push('1. Read the screenshots (`routes/N/{390,768,1440}.png`) for visual truth, then `tree.txt`, `dom.html`, `info.json` for structure and attributes.', '')
-md.push('2. Read `capture/assets/*.css` (or the compressed mirror CSS) for custom classes, hover states and animations; grep `capture/assets/*.js` only for specific strings/behaviors.', '')
-md.push('3. Write `ARCHITECTURE.md`: number of routes, shared shell vs route-only sections, modules to extract, data shapes, interactions, and open guesses.', '')
-md.push('4. Scaffold: `node <skill>/scripts/scaffold.mjs --target <react-vite|next|vue-vite|sveltekit>` from the project root, then build shell → modules → features → sections → screens.', '')
-md.push('5. Verify: `node <skill>/scripts/verify.mjs` from the project root.', '')
+md.push('1. Fill the Recommend and Why columns of `SECTIONS.md` (keep, change or drop per section, using `references/design-guide.md`), then ask the user to decide each row.', '')
+md.push('2. Read the evidence for the sections that stay: screenshots and frames per width, `info.json`, `motion/<width>.json`, `section/styles-<width>.json` when one section was captured, then the captured CSS.', '')
+md.push('3. Write the plan in `ARCHITECTURE.md` (where each kept section goes in the user\'s project, what is reused, what changes) and get the user\'s yes before editing their files.', '')
+md.push('4. New or empty project: `scaffold.mjs --target <…>`. Existing project: build into it following `.sitewright/REPO.md`.', '')
+md.push('5. Verify at every screen size: `node <skill>/scripts/verify.mjs` from the project root.', '')
 
 await writeFile(outMd, md.join('\n'))
 await writeFile(outJson, JSON.stringify(inventory, null, 2))

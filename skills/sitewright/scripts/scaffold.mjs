@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Usage (from the project root): node <skill>/scripts/scaffold.mjs [--target react-vite|next|vue-vite|sveltekit]
 //        [--capture .sitewright/capture] [--mirror .sitewright/mirror] [--out .] [--name my-site] [--force]
+//        [--mode adapt|rebuild]   adapt (default): parts of the site, changed to fit the user's brand;
+//                                 rebuild: a faithful copy. Recorded for verify.mjs.
+// For the user's existing project, don't scaffold: run scan-project.mjs and adapt into it.
 //
 // Creates the rebuild project from assets/templates/<target>:
 //   - copies the template (framework + TypeScript + Vitest + architecture lint + motion/media features)
@@ -52,7 +55,7 @@ async function isEmptyDir(dir) {
 }
 
 if (!force && existsSync(outDir) && !(await isEmptyDir(outDir))) {
-  console.error(`Refusing to overwrite non-empty ${outDir} (pass --force to replace it).`)
+  console.error(`Refusing to overwrite non-empty ${outDir}. If this is the user's own project, adapt into it instead: run scan-project.mjs and follow SKILL.md (--force replaces files).`)
   process.exit(1)
 }
 
@@ -276,7 +279,8 @@ if (targetName === 'sveltekit') {
 // 6. package.json name (the "sitewright" field with the target layout comes from the template)
 const pkg = await readJson(path.join(outDir, 'package.json'), {})
 pkg.name = (opt('--name', htmlTitle) || 'sitewright-rebuild').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'sitewright-rebuild'
-pkg.sitewright = { ...pkg.sitewright, target: targetName }
+const mode = opt('--mode', 'adapt') === 'rebuild' ? 'rebuild' : 'adapt'
+pkg.sitewright = { ...pkg.sitewright, target: targetName, mode }
 await writeFile(path.join(outDir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
 
 // 7. CAPTURE_NOTES.md (working file: goes in .sitewright/, not in the app)

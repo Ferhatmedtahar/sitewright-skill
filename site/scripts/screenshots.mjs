@@ -78,6 +78,16 @@ try {
     await page.close()
     console.log(`saved ${s.name}`)
   }
+  // One frame halfway through the theme switch, where dark spreads from the button.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', deviceScaleFactor: 1 })
+  await page.goto(base, { waitUntil: 'networkidle' })
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(800)
+  await page.click('[data-theme-toggle]')
+  await page.waitForTimeout(280)
+  await page.screenshot({ path: path.join(out, 'theme-switch-midway.png') })
+  await page.close()
+  console.log('saved theme-switch-midway')
 } finally {
   await browser.close()
   server.close()

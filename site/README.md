@@ -10,6 +10,8 @@ npm run build     # static files in site/dist — host on GitHub Pages, Netlify,
 npm run shots     # screenshots of dist/ in light, dark and phone sizes, into site/.shots/
 ```
 
+Technology icons in the logo strip come from [Simple Icons](https://simpleicons.org) (CC0); each logo belongs to its owner.
+
 `src/tokens.css` is a copy of `docs/brand/tokens.css`. For GitHub Pages under `/<repo>/`, build with `npx vite build --base=/sitewright/`.
 
 ## Showcase

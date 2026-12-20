@@ -207,7 +207,8 @@ async function main() {
         body{margin:0;font-family:sans-serif} .hero{height:900px;background:#eee} ul{list-style:none;margin:0;padding:0}
         .card{transition:opacity .3s ease,transform .3s ease} .hidden-state{opacity:0;transform:translateY(32px)} .shown-state{opacity:1;transform:none}
         .marquee{animation:slide 8s linear infinite} @keyframes slide{to{transform:translateX(-50%)}}
-      </style></head><body><section class="hero"><h1>Motion fixture</h1><div class="marquee">logos</div></section><ul>${cards}</ul>
+        @media (max-width: 767px){ .marquee{animation:none} .card{height:360px} }
+      </style></head><body><section class="hero"><h1>Motion fixture</h1><div class="marquee">logos</div></section><ul id="cards">${cards}</ul>
       <script>
         const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('hidden-state'); e.target.classList.add('shown-state'); io.unobserve(e.target) } }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' })
         document.querySelectorAll('.card').forEach((c) => io.observe(c))
@@ -228,9 +229,39 @@ async function main() {
           report(frames.frames.length >= 3, 'capture saves scroll frames', JSON.stringify(frames))
           const stack = JSON.parse(await readFile(path.join(motionCapture, 'stack.json'), 'utf8'))
           report(stack.framework === 'static-html' && stack.usesIntersectionObserver, 'capture detects the stack', JSON.stringify(stack))
+          // Sections and per-breakpoint motion.
+          const sections = JSON.parse(await readFile(path.join(motionCapture, 'routes/1/sections.json'), 'utf8'))
+          report(sections.sections.length === 2 && sections.sections[1].selector === '#cards' && existsSync(path.join(motionCapture, 'routes/1/sections/2.png')), 'capture lists the page sections with crops', JSON.stringify(sections, null, 2))
+          const bp = JSON.parse(await readFile(path.join(motionCapture, 'routes/1/breakpoints.json'), 'utf8'))
+          report(bp.tested.includes(390) && bp.tested.includes(1440) && bp.conditions.some((c) => /767px/.test(c)), 'capture tests the motion at the site breakpoints', JSON.stringify(bp))
+          const m390 = JSON.parse(await readFile(path.join(motionCapture, 'routes/1/motion/390.json'), 'utf8'))
+          report(m390.reveals.some((r) => r.kind === 'class-toggle' && r.count >= 5) && !m390.animations.some((a) => a.name === 'slide'), 'capture records phone motion separately (reveal yes, marquee off)', JSON.stringify({ reveals: m390.reveals, animations: m390.animations }, null, 2))
+          const byWidth = JSON.parse(await readFile(path.join(motionCapture, 'routes/1/motion-by-width.json'), 'utf8'))
+          report(byWidth.differs === true && byWidth.animations.some((a) => a.key === 'slide' && !a.everywhere), 'capture flags motion that differs by screen size', JSON.stringify(byWidth, null, 2))
+          // The pick list.
+          const invOut = path.join(tmp, 'motion-inventory', 'INVENTORY.md')
+          await mkdir(path.dirname(invOut), { recursive: true })
+          await run('inventory with the pick list', NODE, ['scripts/inventory.mjs', '--capture', motionCapture, '--mirror', path.join(tmp, 'no-mirror'), '--out', invOut], SKILL, ['SECTIONS.md'])
+          const picks = path.join(tmp, 'motion-inventory', 'SECTIONS.md')
+          if (existsSync(picks)) {
+            const text = await readFile(picks, 'utf8')
+            report(/\| Recommend \| Why \| Decision \|/.test(text) && text.includes('Motion fixture') && text.includes('#cards'), 'SECTIONS.md lists every section with a decision column', text)
+          } else report(false, 'inventory wrote SECTIONS.md')
         } else {
           report(false, 'capture wrote motion.json')
         }
+        // One section on its own.
+        const sectionCapture = path.join(tmp, 'section-capture')
+        await run('capture.mjs --section on the motion fixture', NODE, ['scripts/capture.mjs', `${server.origin}/`, '--out', sectionCapture, '--no-media', '--widths', '390,1440', '--motion-widths', '390,1440', '--section', '#cards'], SKILL, ['Done: 1 route(s)', 'section #cards'])
+        const sectionFile = path.join(sectionCapture, 'routes/1/section/section.json')
+        if (existsSync(sectionFile)) {
+          const sec = JSON.parse(await readFile(sectionFile, 'utf8'))
+          report(sec.selector === '#cards' && sec.widths.includes(390) && sec.widths.includes(1440) && existsSync(path.join(sectionCapture, 'routes/1/section/390.png')), 'section capture saves screenshots per width', JSON.stringify(sec))
+          const styles = JSON.parse(await readFile(path.join(sectionCapture, 'routes/1/section/styles-1440.json'), 'utf8'))
+          report(styles.nodes.length >= 7 && styles.nodes[0].tag === 'ul', 'section capture saves its layout per width', JSON.stringify(styles.nodes.slice(0, 3)))
+          const smotion = JSON.parse(await readFile(path.join(sectionCapture, 'routes/1/motion.json'), 'utf8'))
+          report(smotion.section === '#cards' && smotion.reveals.every((r) => r.examples.every((e) => /card/.test(e))), 'section capture limits motion to the section', JSON.stringify(smotion.reveals))
+        } else report(false, 'capture wrote section/section.json')
       } finally {
         server.server.close()
       }
@@ -287,6 +318,10 @@ async function main() {
           await captureThreeFixture(tmp, app)
         }
 
+        // ---------- scan-project on the new app ----------
+        const repoMd = path.join(tmp, 'scan', 'REPO.md')
+        await run('scan-project on the scaffolded app', NODE, ['scripts/scan-project.mjs', '--root', app, '--out', repoMd], SKILL, ['state: existing', `(target ${TARGET})`])
+
         // ---------- verify (needs a browser) ----------
         if (canLaunchBrowser()) {
           const reportDir = path.join(tmp, 'verify-report')
@@ -295,6 +330,7 @@ async function main() {
           if (existsSync(vmd)) {
             const text = await readFile(vmd, 'utf8')
             report(/Verdict: \*\*PASS\*\*/.test(text), 'verify report verdict is PASS', text)
+            report(/## Every screen size/.test(text) && /## Design checks/.test(text) && /Mode: \*\*adapt\*\*/.test(text), 'verify reports every screen size and design checks', text)
           }
         } else {
           console.log('[skip] verify browser run (no launchable Chromium; run "npx playwright install chromium" or set CHROME_PATH)')

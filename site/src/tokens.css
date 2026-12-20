@@ -21,6 +21,8 @@
   --sw-on-inverse: #ffffff;
   --sw-on-inverse-muted: #a3a3a3;
   --sw-ok: #141414;
+  --sw-code-bg: #141414; /* code blocks stay dark in both themes */
+  --sw-code-text: #f2f2f2;
   --sw-no: #6b6b6b;
 
   /* Type */
@@ -115,6 +117,7 @@
     --sw-on-inverse: #0e0e0e;
     --sw-on-inverse-muted: #5c5c5c;
     --sw-ok: #f2f2f2;
+    --sw-code-bg: #050505;
     --sw-no: #9a9a9a;
   }
 }
@@ -134,4 +137,5 @@
   --sw-on-inverse-muted: #5c5c5c;
   --sw-ok: #f2f2f2;
   --sw-no: #9a9a9a;
+  --sw-code-bg: #050505;
 }
