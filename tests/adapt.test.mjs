@@ -275,3 +275,17 @@ describe('adapt guidance', () => {
     assert.ok(guide.length < 15000, 'the design guide stays short')
   })
 })
+
+describe('README diagram', () => {
+  it('is generated from tools/flow_diagram.mjs and shown in both GitHub themes', async () => {
+    const { flowSvg } = await import(path.join(root, 'tools/flow_diagram.mjs'))
+    for (const theme of ['light', 'dark']) {
+      const file = await readFile(path.join(root, `docs/images/flow-${theme}.svg`), 'utf8')
+      assert.equal(file, flowSvg(theme), `flow-${theme}.svg is out of date: run node tools/flow_diagram.mjs`)
+      assert.ok(!/#CF6A43|#F5F1EA/i.test(file), 'no colours from the old brand')
+    }
+    const readme = await readFile(path.join(root, 'README.md'), 'utf8')
+    assert.match(readme, /<source media="\(prefers-color-scheme: dark\)" srcset="docs\/images\/flow-dark\.svg">/)
+    assert.match(readme, /<img src="docs\/images\/flow-light\.svg"/)
+  })
+})

@@ -91,6 +91,8 @@ jobs:
       - name: Screenshot the site
         working-directory: site
         run: npm run shots
+      - name: Screenshot the README diagram (light and dark)
+        run: node tools/flow_diagram.mjs --check && node tools/readme_shots.mjs site/.shots
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:

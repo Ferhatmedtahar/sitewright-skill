@@ -25,7 +25,10 @@ Most people don't want someone else's site. They want the parts that work, in th
 It works in **Next.js**, **React + Vite**, **Vue + Vite**, **SvelteKit**, or the project you already have. It is built for landing pages. It does not copy web apps or backends.
 
 <p align="center">
-  <img src="docs/images/flow.svg" alt="Pages built with Next.js, Nuxt, React, Vite, Vue, Svelte, Astro, Webflow, Framer, WordPress or plain HTML go into sitewright and come out as Next.js 16, React + Vite, Vue + Vite or SvelteKit code" width="860">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
+    <img src="docs/images/flow-light.svg" alt="A whole site, one page or one section of any public site goes into sitewright, which scans the site and your project, lets you keep, change or drop each section, plans in your codebase and brand, builds after your approval and checks every screen size. The result goes into your own codebase or a new Next.js 16, React + Vite, Vue + Vite or SvelteKit project." width="860">
+  </picture>
 </p>
 
 ## What it can and can't do
