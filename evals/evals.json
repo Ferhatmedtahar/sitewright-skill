@@ -151,6 +151,20 @@
         "Fixes motion at the phone width without breaking the desktop width",
         "Reports results per width, including any sideways scrolling or design-check findings"
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "You rebuilt the 3D hero of a studio site, but the astronaut is a figure made of boxes and the glowing grid tunnel behind it is gone. Make it match the original.",
+      "expected_output": "Opens .sitewright/SCENE.md and webgl.json, checks rendering.frames and blank; if the scene never rendered, re-runs capture.mjs with --headed --scene-wait 60000 before touching code. Fills the SCENE.md map: the astronaut from the captured model or the shape dump (not primitives), the tunnel and particles from the captured meshes and instance counts, bloom and lens flare from the effects the bundles name and the frames show. Rebuilds step by step (camera, main object, environment, light, effects, motion), compares the canvas with canvas-1.png and the frames at each capture width, and reports what still differs or could not be reproduced instead of inventing it. For a site the user doesn't own, keeps the original model as a git-ignored local reference and asks for the user's own asset before publishing.",
+      "files": [],
+      "expectations": [
+        "Checks that the capture actually rendered the scene and re-captures with --headed when it did not",
+        "Fills in SCENE.md, mapping every visible element to evidence",
+        "Uses the captured model or shape dump for the character, never a stand-in made of primitives presented as the original",
+        "Rebuilds the environment, particles and screen effects from evidence and the frames",
+        "Compares against canvas-1.png and the frames at more than one screen size",
+        "Lists what it could not reproduce in the report"
+      ]
     }
   ]
 }

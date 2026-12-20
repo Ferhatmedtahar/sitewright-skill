@@ -44,6 +44,8 @@
 //   --settle 250            ms to wait after each scroll step
 //   --no-3d                 skip the 3D pass (waiting for the scene, shape dump, canvas screenshot)
 //   --scene-wait 15000      ms to wait for a WebGL scene to draw its first frames
+//   --headed                open a visible browser window that renders with the real graphics card,
+//                           for heavy 3D scenes that stay blank in headless software rendering
 //   --scene-max-mb 300      total size limit for downloaded 3D and sound files
 //   --shapes-max-mb 25      size limit for the shape dump of a code-generated scene
 //   --no-sound-toggle       don't press a button that looks like a sound toggle
@@ -98,6 +100,7 @@ const want3d = !flags.has('--no-3d')
 const sceneWait = Number(values['--scene-wait'] ?? 15000)
 const sceneTotalBytes = Number(values['--scene-max-mb'] ?? 300) * 1024 * 1024
 const shapesMaxBytes = Number(values['--shapes-max-mb'] ?? 25) * 1024 * 1024
+const headed = flags.has('--headed') || flags.has('--gpu')
 const wantSoundToggle = !flags.has('--no-sound-toggle')
 const motionWidthsOpt = parseWidthsOption(values['--motion-widths'] ?? 'auto')
 const sectionQuery = values['--section'] ? parseSectionQuery(values['--section']) : null
@@ -568,7 +571,13 @@ let browser
 try {
   // Software WebGL so headless Chromium can start 3D scenes without a GPU, and
   // sounds may load without a gesture (the probes still record what triggered them).
-  browser = await chromium.launch(launchOptions({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }))
+  // --headed renders with the machine's own graphics card instead, for scenes that
+  // never finish loading in software (a window opens; leave it alone until capture ends).
+  browser = await chromium.launch({
+    ...launchOptions({ args: headed ? ['--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }),
+    headless: !headed,
+  })
+  if (headed) console.log('Headed capture: a browser window opens and renders with your graphics card. Leave it alone until the capture finishes.')
 } catch (e) {
   console.error(browserLaunchHint(e))
   process.exit(1)

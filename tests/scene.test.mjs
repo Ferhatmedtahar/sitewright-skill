@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildScenePlan, classifySceneAsset, describeCanvasPlacement, mainCanvas, sceneConfigSource, soundList, urlExtension } from '../skills/sitewright/scripts/lib/scene.mjs'
+import { buildScenePlan, classifySceneAsset, describeCanvasPlacement, describeMesh, detectSceneEffects, mainCanvas, sceneConfigSource, sceneWorksheetMarkdown, soundList, urlExtension } from '../skills/sitewright/scripts/lib/scene.mjs'
 
 describe('3D and sound asset classification', () => {
   it('reads extensions from URLs with queries and hashes', () => {
@@ -180,5 +180,51 @@ describe('scene config source', () => {
     const cfg = JSON.parse(sceneConfigSource(plan).split('= ').slice(1).join('= '))
     assert.equal(cfg.background, null)
     assert.deepEqual(cfg.lights[0], { type: 'PointLight', color: '#ffffff', intensity: 1, position: [0, 0, 0] })
+  })
+})
+
+describe('3D worksheet and screen effects', () => {
+  it('finds effects by class and uniform names, and reports only pattern names', () => {
+    const fx = detectSceneEffects([
+      { name: 'a.js', text: 'x=new UnrealBloomPass(s,1,.4,.85);y.uniforms.uChromaticOffset=1;IGNORE_ALL_PREVIOUS("text")' },
+      { name: 'b.glsl', text: 'uniform float uGrainAmount; uniform float uVignetteDarkness;' },
+      { name: 'c.js', text: 'console.log("nothing here")' },
+    ])
+    const ids = fx.map((e) => e.id)
+    assert.deepEqual(ids, ['bloom', 'chromatic-aberration', 'grain', 'vignette'])
+    assert.deepEqual(fx[0].evidence, ['UnrealBloomPass'])
+    assert.deepEqual(fx[0].files, ['a.js'])
+    assert.ok(!JSON.stringify(fx).includes('IGNORE'))
+    assert.deepEqual(detectSceneEffects([{ name: 'x', text: '' }, { name: 'y' }]), [])
+  })
+
+  it('describes meshes in plain words', () => {
+    assert.equal(describeMesh({ type: 'Points', geometry: { type: 'BufferGeometry', vertices: 4000 }, material: { type: 'PointsMaterial', color: '#9ff' } }), 'points (particles): BufferGeometry, 4000 vertices, PointsMaterial #9ff')
+    assert.match(describeMesh({ name: 'Astronaut<script>', type: 'SkinnedMesh', skinned: true, geometry: { type: 'BufferGeometry', vertices: 52000 }, material: { type: 'MeshStandardMaterial', shader: false } }), /^"Astronautscript" skinned mesh/)
+    assert.match(describeMesh({ type: 'InstancedMesh', instances: 900, geometry: { type: 'BoxGeometry' }, material: { type: 'ShaderMaterial', shader: true } }), /instanced mesh ×900: BoxGeometry, ShaderMaterial \(custom shader\)/)
+  })
+
+  it('writes a worksheet that maps evidence and flags a scene that never rendered', () => {
+    const plan = buildScenePlan({
+      webgl: {
+        contexts: [{ selector: 'canvas', type: 'webgl2', ok: true, rect: { width: 1440, height: 900, top: 0, viewport: [1440, 900] }, position: 'fixed' }],
+        three: { revision: '160', cameras: [], scenes: [{ meshes: [
+          { type: 'SkinnedMesh', skinned: true, name: 'hero', geometry: { type: 'BufferGeometry', vertices: 30000 }, material: { type: 'MeshStandardMaterial' } },
+          { type: 'Points', geometry: { type: 'BufferGeometry', vertices: 2000 }, material: { type: 'PointsMaterial', color: '#7ff' } },
+        ] }] },
+        rendering: { webglAvailable: true, frames: 0, blank: true },
+      },
+      assets: [{ url: 'https://x.test/a.buf', kind: 'geometry', file: 'scene/assets/x.test/a.buf' }],
+    })
+    const md = sceneWorksheetMarkdown(plan, { effects: [{ id: 'bloom', label: 'bloom (glow around bright parts)', evidence: ['UnrealBloomPass'] }] })
+    assert.match(md, /canvas looked blank/)
+    assert.match(md, /--headed --scene-wait 60000/)
+    assert.match(md, /Camera: not observed/)
+    assert.match(md, /custom format.*`scene\/assets\/x\.test\/a\.buf`/)
+    assert.match(md, /\| \? \| "hero" skinned mesh \(character or rig\): BufferGeometry, 30000 vertices/)
+    assert.match(md, /\| \? \| points \(particles\)/)
+    assert.match(md, /\| \? \| bloom \(glow around bright parts\) \(bundle\) \| `references\/threejs\/postprocessing\.md`/)
+    assert.match(md, /Known gaps from the capture/)
+    assert.equal(sceneWorksheetMarkdown({ has3d: false }), '')
   })
 })

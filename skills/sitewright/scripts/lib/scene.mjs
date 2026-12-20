@@ -195,11 +195,11 @@ function unmatchedNotes(plan, webgl, audio) {
   const notes = []
   if (!plan.has3d) return audio?.plays?.length || plan.sounds.length ? [] : notes
   const r = plan.rendering
-  if (r?.webglAvailable === false) notes.push('WebGL was not available in the capture browser, so the scene never started. Re-run capture on a machine with a GPU or with a newer Chromium, or rebuild from the screenshots.')
-  else if (r?.blank) notes.push('The canvas rendered blank in the headless browser (slow software rendering or a preloader that never finished). Camera, lights and models may still be listed; check frames and screenshots.')
+  if (r?.webglAvailable === false) notes.push('WebGL was not available in the capture browser, so the scene never started. Re-run capture with `--headed` on a machine with a graphics card before building the scene.')
+  else if (r?.blank) notes.push('The canvas rendered blank in the headless browser (slow software rendering or a preloader that never finished), so the real models and environment were probably never captured. Re-run capture with `--headed --scene-wait 60000` on a machine with a graphics card before building the scene; never fill the gap with invented shapes.')
   if (!webgl?.three?.revision) notes.push('No three.js instance was found (custom engine, Babylon, PlayCanvas, OGL or a bundled copy without the devtools hook). The scaffold uses three.js with a placeholder camera; read the bundle for the camera and materials.')
   if (plan.camera?.guessed) notes.push('Camera not observed: the scaffold uses a 50° perspective camera at z=5.')
-  if (!plan.models.length && !plan.shapeDump) notes.push('No model files were downloaded and no shapes were read from the scene: the shapes are probably generated in code or in shaders. The scaffold shows placeholder geometry.')
+  if (!plan.models.length && !plan.shapeDump) notes.push('No model files were downloaded and no shapes were read from the scene: the shapes are probably generated in code or in shaders. The scaffold shows placeholder geometry, which is a gap to report, not a rebuild of the original.')
   if (!plan.models.length && plan.shapeDump) notes.push('No model files: the shapes were rebuilt from the live scene (shape dump), without their original materials, shaders or animation.')
   const shaderMeshes = (plan.meshes ?? []).filter((m) => m.material?.shader)
   if (shaderMeshes.length) notes.push(`${shaderMeshes.length} mesh(es) use custom shaders (${[...new Set(shaderMeshes.map((m) => m.material.type))].join(', ')}). Shader code is not ported; the scaffold uses standard materials with the captured colours.`)
@@ -263,4 +263,122 @@ export function sceneConfigSource(plan, { publicPrefix = '/reference', typeImpor
     `export const sceneConfig: SceneConfig = ${JSON.stringify(cfg, null, 2)}`,
     '',
   ].join('\n')
+}
+
+/**
+ * Screen effects that bundles reveal by name. Minifiers rename classes but keep
+ * strings, so most entries also list the uniform or shader names the effect
+ * leaves behind. Hints only: confirm in the frames before rebuilding one.
+ */
+export const SCENE_EFFECTS = [
+  { id: 'composer', label: 'post-processing chain (effect composer)', patterns: [/\bEffectComposer\b/, /\bRenderPipeline\b/, /\bRenderPass\b/, /\bShaderPass\b/, /\bEffectPass\b/] },
+  { id: 'bloom', label: 'bloom (glow around bright parts)', patterns: [/\bUnrealBloomPass\b/, /\bSelectiveBloomEffect\b/, /\bBloomEffect\b/, /\bBloomPass\b/, /\bbloomStrength\b/, /\bluminosityThreshold\b/, /\bluminanceThreshold\b/, /\bu_?[Bb]loom[A-Za-z]*\b/] },
+  { id: 'lens-flare', label: 'lens flare', patterns: [/\bLensflareElement\b/, /\bLensflare\b/, /\bLensFlareEffect\b/, /\blens_?[Ff]lare[A-Za-z]*\b/, /\bu_?[Ff]lare[A-Za-z]*\b/] },
+  { id: 'chromatic-aberration', label: 'chromatic aberration (colour fringes)', patterns: [/\bChromaticAberrationEffect\b/, /\bRGBShiftShader\b/, /\bchromaticAberration\b/, /\bu_?[Cc]hromatic[A-Za-z]*\b/, /\brgbShift\b/] },
+  { id: 'grain', label: 'film grain or noise overlay', patterns: [/\bFilmPass\b/, /\bNoiseEffect\b/, /\bu_?[Gg]rain[A-Za-z]*\b/, /\bnoiseIntensity\b/] },
+  { id: 'vignette', label: 'vignette (dark edges)', patterns: [/\bVignetteEffect\b/, /\bVignetteShader\b/, /\bu_?[Vv]ignette[A-Za-z]*\b/] },
+  { id: 'depth-of-field', label: 'depth of field (blurred background or foreground)', patterns: [/\bBokehPass\b/, /\bDepthOfFieldEffect\b/, /\bBokehShader\b/, /\bfocusDistance\b/, /\bbokehScale\b/] },
+  { id: 'ambient-occlusion', label: 'ambient occlusion (contact shadows)', patterns: [/\bSSAOPass\b/, /\bSAOPass\b/, /\bGTAOPass\b/, /\bN8AOPass\b/, /\bSSAOEffect\b/] },
+  { id: 'god-rays', label: 'light shafts (god rays)', patterns: [/\bGodRaysEffect\b/, /\bgodRays\b/, /\bu_?[Gg]odRay[A-Za-z]*\b/] },
+  { id: 'motion-blur', label: 'motion blur or trails', patterns: [/\bAfterimagePass\b/, /\bMotionBlur[A-Za-z]*\b/, /\bu_?[Mm]otionBlur[A-Za-z]*\b/] },
+  { id: 'antialias', label: 'anti-aliasing pass (FXAA, SMAA, TAA)', patterns: [/\bSMAAPass\b/, /\bSMAAEffect\b/, /\bFXAAShader\b/, /\bFXAAPass\b/, /\bTAARenderPass\b/] },
+  { id: 'reflector', label: 'mirror or reflective floor', patterns: [/\bReflector\b/, /\bMeshReflectorMaterial\b/, /\bSSRPass\b/] },
+]
+
+/**
+ * Look for screen effects in captured JavaScript or shader text. Returns
+ * [{ id, label, evidence: ['UnrealBloomPass', …], files: ['a.js'] }] sorted as
+ * SCENE_EFFECTS. Only names from the fixed pattern list are reported, never
+ * other text from the bundle.
+ *
+ * @param {Array<{ name: string, text: string }>} sources
+ */
+export function detectSceneEffects(sources = []) {
+  const found = new Map()
+  for (const { name, text } of sources) {
+    if (typeof text !== 'string' || !text) continue
+    for (const effect of SCENE_EFFECTS) {
+      for (const re of effect.patterns) {
+        const g = new RegExp(re.source, 'g')
+        let m
+        let n = 0
+        while ((m = g.exec(text)) && n++ < 20) {
+          const hit = found.get(effect.id) ?? { id: effect.id, label: effect.label, evidence: new Set(), files: new Set() }
+          if (/^[A-Za-z_][A-Za-z0-9_]{1,39}$/.test(m[0])) hit.evidence.add(m[0])
+          if (name) hit.files.add(String(name).slice(0, 120))
+          found.set(effect.id, hit)
+        }
+      }
+    }
+  }
+  return SCENE_EFFECTS.filter((e) => found.has(e.id)).map((e) => {
+    const h = found.get(e.id)
+    return { id: h.id, label: h.label, evidence: [...h.evidence].slice(0, 6), files: [...h.files].slice(0, 6) }
+  })
+}
+
+const safeName = (s) => String(s ?? '').replace(/[^\w .:-]/g, '').trim().slice(0, 40)
+
+/** One-line description of a captured mesh, for reports. */
+export function describeMesh(m) {
+  const kind = m.type === 'Points' ? 'points (particles)' : /Line/.test(m.type ?? '') ? 'lines' : m.instances ? `instanced mesh ×${m.instances}` : m.skinned ? 'skinned mesh (character or rig)' : 'mesh'
+  const geo = m.geometry?.type ?? '?'
+  const v = m.geometry?.vertices ? `, ${m.geometry.vertices} vertices` : ''
+  const mat = m.material?.type ? `, ${m.material.type}${m.material.color ? ` ${m.material.color}` : ''}${m.material.emissive && m.material.emissive !== '#000000' ? ` emissive ${m.material.emissive}` : ''}${m.material.shader ? ' (custom shader)' : ''}` : ''
+  const name = safeName(m.name)
+  return `${name ? `"${name}" ` : ''}${kind}: ${geo}${v}${mat}`
+}
+
+/**
+ * The 3D worksheet (`.sitewright/SCENE.md`): what the capture holds for one
+ * route's scene, laid out so the agent maps every visible element to real
+ * evidence before writing scene code, instead of inventing stand-ins.
+ */
+export function sceneWorksheetMarkdown(plan, { effects = [], routeDir = String(plan?.route ?? 1) } = {}) {
+  if (!plan?.has3d) return ''
+  const base = `capture/routes/${routeDir}`
+  const md = [
+    `## Route ${plan.route}: ${plan.renderer ?? 'WebGL'} on \`${plan.canvas?.selector ?? '?'}\``,
+    '',
+    `Placement: ${plan.canvas?.placement ?? 'unknown'}${plan.canvas?.zIndex != null ? `, z-index ${plan.canvas.zIndex}` : ''}.`,
+    '',
+    '### What to look at first',
+    '',
+    `- \`${base}/canvas-1.png\` (the scene after the scroll pass) and \`${base}/frames/\` (the scene while scrolling). These are the target.`,
+    `- Rendering in the capture browser: ${plan.rendering ? `${plan.rendering.frames ?? 0} frame(s)${plan.rendering.blank ? ', **canvas looked blank**' : ''}${plan.rendering.webglAvailable === false ? ', **WebGL unavailable**' : ''}` : 'not recorded'}.${plan.rendering?.blank || plan.rendering?.webglAvailable === false || !plan.rendering?.frames ? ' The scene probably never finished loading: re-run capture with `--headed --scene-wait 60000` on a machine with a graphics card before building anything.' : ''}`,
+    '',
+    '### Evidence in the capture',
+    '',
+    `- Camera: ${plan.camera.guessed ? 'not observed' : `${plan.camera.type}, fov ${plan.camera.fov}, position [${plan.camera.position.join(', ')}], rotation [${plan.camera.rotation.join(', ')}]`}.`,
+    `- Background: ${plan.background ?? 'none recorded'}${plan.fog ? `; fog ${plan.fog.type} ${plan.fog.color ?? ''}` : ''}${plan.toneMapping != null ? `; tone mapping ${plan.toneMapping}` : ''}.`,
+    `- Lights: ${plan.lights.length ? plan.lights.map((l) => `${l.type} ${l.color} × ${l.intensity}`).join('; ') : 'none recorded'}.`,
+    `- Model files: ${plan.models.length ? plan.models.map((m) => `\`${m.file}\``).join(', ') : 'none downloaded'}.`,
+    `- Files in a custom format (need the site's own loader, see \`references/scene.md\`): ${plan.customData.length ? plan.customData.map((m) => `\`${m.file}\``).slice(0, 12).join(', ') : 'none'}.`,
+    `- Shapes read from the live scene: ${plan.shapeDump ? `${plan.shapeDump.meshes} in \`${plan.shapeDump.file}\` (vertices and positions as drawn, so code-generated and custom-format shapes are included)` : 'none'}.`,
+    `- Textures: ${plan.textures.length}; environment maps: ${plan.environments.length}; shader files: ${plan.shaders.length}.`,
+  ]
+  const meshes = [...(plan.meshes ?? [])].sort((a, b) => (b.geometry?.vertices ?? 0) - (a.geometry?.vertices ?? 0))
+  if (meshes.length) {
+    md.push(`- Meshes, largest first (${meshes.length} listed in \`webgl.json\`):`)
+    for (const m of meshes.slice(0, 12)) md.push(`  - ${describeMesh(m)}`)
+  }
+  md.push(`- Screen effects named in the bundles (hints, confirm in the frames): ${effects.length ? '' : 'none found'}`)
+  for (const e of effects) md.push(`  - ${e.label}: ${e.evidence.map((x) => `\`${x}\``).join(', ') || 'by name'}`)
+  md.push(
+    '',
+    '### Your map (fill in before writing scene code)',
+    '',
+    'One row per thing a visitor sees in the screenshot and frames: characters and objects, the environment around them (walls, grids, tunnels, floors), particles, light and glow, lens effects, camera moves. Every row points at evidence. A row with no evidence is a gap to report, not something to invent.',
+    '',
+    '| What the original shows | Evidence | Plan | Status |',
+    '|---|---|---|---|',
+  )
+  for (const m of plan.models) md.push(`| ? | model \`${m.file}\` | load it with GLTFLoader | to do |`)
+  for (const m of meshes.filter((x) => (x.geometry?.vertices ?? 0) >= 500 || x.skinned).slice(0, 6)) md.push(`| ? | ${describeMesh(m).replace(/\|/g, '/')} | from \`${plan.shapeDump?.file ?? 'webgl.json'}\` | to do |`)
+  for (const m of meshes.filter((x) => x.type === 'Points' || x.instances).slice(0, 4)) md.push(`| ? | ${describeMesh(m).replace(/\|/g, '/')} | rebuild with the captured count and colours | to do |`)
+  for (const e of effects.filter((x) => x.id !== 'composer' && x.id !== 'antialias')) md.push(`| ? | ${e.label} (bundle) | \`references/threejs/postprocessing.md\` | to do |`)
+  md.push('| … | | | |', '')
+  md.push('Plan values: **captured file** (the original model or texture, local reference only unless the user owns the site), **from scene data** (shape dump, captured geometry type and parameters), **your own asset** (the user supplied it), **marked placeholder** (only with the user\'s agreement, labelled in code and in your report), **not reproduced** (say so).', '')
+  if (plan.unmatched.length) md.push('### Known gaps from the capture', '', ...plan.unmatched.map((u) => `- ${u}`), '')
+  return md.join('\n')
 }

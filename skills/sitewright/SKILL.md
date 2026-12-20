@@ -27,14 +27,14 @@ Works well on:
 - Pages where design, layout, animation, media and copy are the deliverable.
 - Scroll-driven pages: reveals, IntersectionObserver/MutationObserver effects, CSS keyframes, GSAP ScrollTrigger, Lenis, Swiper, Lottie, background videos, at each screen size.
 - Public React and Vue sites (component trees come out of the runtime), sites with readable bundles, source maps or exposed source.
-- three.js scenes and site sounds, as a starting point (`references/scene.md`).
+- three.js scenes and site sounds: camera, lights, models, shapes read from the live scene, particles and screen effects, mapped to evidence in `SCENE.md` (`references/scene.md`).
 - Target projects: new ones (Next.js 16, React + Vite, Vue + Vite, SvelteKit templates) and the user's existing project in those or another framework (Astro, Nuxt, Remix, Angular: built into their structure, no template).
 
 Stops at:
 
 - Backends, APIs, databases, auth, payments, dashboards behind a login, A/B or personalised content the browser never received.
 - Full app state machines and complex client flows (editors, checkouts, multi-step wizards). Forms get a local mock submit only.
-- Exact copies of WebGL scenes: custom shaders, post-processing, physics and scroll-linked camera moves are listed for hand work, not ported.
+- Automatic ports of WebGL code: custom shaders, post-processing, physics and scroll-linked camera moves are rebuilt by hand from the evidence (`references/scene.md`), and anything that can't be matched is reported, never invented.
 
 If the request is mostly outside this scope, say so before starting and offer the parts that fit.
 
@@ -70,6 +70,7 @@ project/
 │   ├── mirror/           original static files (fonts, images, CSS)
 │   ├── INVENTORY.md/.json   evidence report
 │   ├── SECTIONS.md       the pick list: keep / change / drop per section
+│   ├── SCENE.md          3D worksheet: every visible scene element mapped to evidence
 │   ├── TASKS.md          the task list during the build
 │   ├── CAPTURE_NOTES.md  evidence map written by scaffold
 │   ├── analysis/         your scratch: formatted bundles, dumps, notes
@@ -98,7 +99,7 @@ node $SKILL/scripts/mirror.mjs https://site.example/                 # rebuild m
 
 `capture.mjs` scrolls each page top to bottom like a visitor (wheel events, so smooth-scroll libraries react; inner scroll containers handled; waits for lazy content until the height stops growing), and records per route: full-page screenshots at 390/768/1440, **viewport frames while scrolling** (`frames/`), DOM, outline (`info.json`), React fiber or Vue component tree, **motion** (`motion.json`: reveals, observers, CSS/WAAPI animations, GSAP triggers, sticky elements, libraries), **media** (`media.json`: videos, embeds, background images, meta tags), framework data payloads, plus every JS/CSS asset, source-map sources, downloaded media files (`media/`) and the detected source stack (`stack.json`). Options: `--no-frames`, `--no-media`, `--reduced-motion`, `--widths`, `--max-frames`.
 
-**3D and sound.** When a page opens a WebGL or WebGPU context, capture waits for the scene to draw (up to `--scene-wait`, default 15 s) and writes `routes/N/webgl.json` (canvas placement, renderer settings, camera, lights, meshes with geometry type, parameters and material colours, textures), `routes/N/scene-shapes.json` (the main three.js scene's shapes as three.js JSON, which also covers shapes generated in code) and `routes/N/canvas-1.png`. Models, geometry data, textures, environment maps, shader files and sounds the page downloads go to `capture/scene/assets/` with `scene/manifest.json`. Sound use goes to `routes/N/audio.json` (Web Audio contexts, decoded sounds, audio elements, Howler, and what triggered each play: load, click, scroll); capture presses one button that looks like a sound toggle to hear what it starts (`--no-sound-toggle` to skip). Headless Chromium renders WebGL in software: slow scenes or preloaders may never finish, which `webgl.json` → `rendering` reports (`blank`, `frames`). `--no-3d` skips the 3D pass.
+**3D and sound.** When a page opens a WebGL or WebGPU context, capture waits for the scene to draw (up to `--scene-wait`, default 15 s) and writes `routes/N/webgl.json` (canvas placement, renderer settings, camera, lights, meshes with geometry type, parameters and material colours, textures), `routes/N/scene-shapes.json` (the main three.js scene's shapes as three.js JSON, which also covers shapes generated in code) and `routes/N/canvas-1.png`. Models, geometry data, textures, environment maps, shader files and sounds the page downloads go to `capture/scene/assets/` with `scene/manifest.json`. Sound use goes to `routes/N/audio.json` (Web Audio contexts, decoded sounds, audio elements, Howler, and what triggered each play: load, click, scroll); capture presses one button that looks like a sound toggle to hear what it starts (`--no-sound-toggle` to skip). Headless Chromium renders WebGL in software: slow scenes or preloaders may never finish, which `webgl.json` → `rendering` reports (`blank`, `frames`). When that happens, nothing real was captured: re-run with `--headed --scene-wait 60000` on a machine with a graphics card (a browser window opens and renders with the real GPU) before building the scene. `--no-3d` skips the 3D pass.
 
 **Sections and screen sizes.** Capture also lists the page's bands top to bottom (`routes/N/sections.json`, a crop of each in `sections/`), reads the site's own CSS breakpoints (`breakpoints.json`) and scrolls the page again at one width per layout range, at most six (`motion/<width>.json`, `frames/<width>-NN.jpg`, `motion-by-width.json` says what moves at every size and what only at some). `--motion-widths 390,1024,1440` sets the widths; `--motion-widths none` turns it off. With `--section` (a CSS selector, `text:<heading>` or `band:N`), motion is limited to that section and `routes/N/section/` gets its HTML, a screenshot and its layout (`styles-<width>.json`: grid, flex, spacing, type, colours per element) at every width.
 
@@ -107,10 +108,10 @@ Capture every real page the user wants, not just `/`: the script prints same-ori
 ### 2. Inventory the evidence and the pick list
 
 ```bash
-node $SKILL/scripts/inventory.mjs        # → .sitewright/INVENTORY.md + .json + SECTIONS.md
+node $SKILL/scripts/inventory.mjs        # → .sitewright/INVENTORY.md + .json + SECTIONS.md (+ SCENE.md when a page has 3D)
 ```
 
-`INVENTORY.md`: source stack and reading tips, routes with heading outline and landmarks, sections, motion summary and motion by screen size, videos/embeds, shared vs repeated components, internal links, CSS tokens, fonts, breakpoints, keyframes, assets, media, source-map files. `SECTIONS.md`: the pick list (step 3 of the loop).
+`INVENTORY.md`: source stack and reading tips, routes with heading outline and landmarks, sections, motion summary and motion by screen size, videos/embeds, shared vs repeated components, internal links, CSS tokens, fonts, breakpoints, keyframes, assets, media, source-map files. `SECTIONS.md`: the pick list (step 3 of the loop). `SCENE.md` (pages with 3D): the camera, lights, models, shapes, particles and screen effects named in the bundles, and a table you fill in that maps every element a visitor sees in the scene to its evidence.
 
 Read the evidence in this order (paths inside `.sitewright/`):
 
@@ -136,7 +137,7 @@ At the project root, next to `.sitewright/`. In **adapt and section mode** it ho
 - **Data shapes**: typed interfaces and where each field comes from in the capture.
 - **Interactions and motion**: menu, tabs, accordions, carousels, reveals, scroll-linked effects — each marked *confirmed by capture/bundle* or *guess*.
 - **Media**: which videos/images/Lottie files are used where (local `/media/…` paths).
-- **3D and sound** (when `webgl.json` / `audio.json` exist): where the canvas sits, what the scene contains, which parts come from files and which from code, what is approximated, which sounds play on which trigger. Mark every original model, texture and sound as a reference to replace before publishing.
+- **3D and sound** (when `webgl.json` / `audio.json` exist): the filled map from `SCENE.md` (each visible element, its evidence, captured file / from scene data / user's asset / marked placeholder / not reproduced), where the canvas sits, which sounds play on which trigger. Mark every original model, texture and sound of a site the user doesn't own as a reference to replace before publishing.
 - **Open questions and guesses**, explicitly marked.
 
 The layers and rules for new projects: `references/architecture.md`. Target specifics: `references/frameworks/<target>.md`.
@@ -174,7 +175,7 @@ styles/             tokens.css, captured.css, base/globals.css
 - Copy text verbatim (any script, RTL, emoji). Typed data in the owning module's `data.ts`; image/video paths are the local `/…` and `/media/…` paths.
 - Motion: implement each pattern from `motion.json` through a feature with the captured values (`Reveal`/`use:reveal` class mode for class toggles, durations/easing/stagger from the capture, the original library only when the effect needs it). Reveal when scrolled into view like the original; respect `prefers-reduced-motion`. `references/motion.md` has the pattern table.
 - Multi-page sites: shell once in the layout; one route + screen per page; shared sections become module components; dynamic pages read typed data by param and prerender their params (Next `generateStaticParams`, SvelteKit `entries`).
-- 3D: mount `SceneCanvas` where the original canvas sat (size, `position`, `z-index` from `CAPTURE_NOTES.md` → "3D scene"), then port motion and materials by hand following `references/scene.md`. Keep sound off until the visitor turns it on.
+- 3D: follow "The rules for 3D" and "The step-by-step port" in `references/scene.md`: camera, then the captured models or shapes, then the environment, light, effects and motion, comparing with `canvas-1.png` and the frames after each step. Never replace a captured model or environment with shapes you made up. Keep sound off until the visitor turns it on.
 - Delete template placeholders (`WelcomeSection`) once the real sections exist.
 
 - Start with shared pieces (tokens, fonts, shell), then the hardest section (the one with the most motion or interaction), verify it, then the rest. Independent sections can go to subagents in parallel.
@@ -183,7 +184,7 @@ styles/             tokens.css, captured.css, base/globals.css
 - Typed data in the owning module's or section's `data.ts`; image/video paths are local.
 - Motion: implement each pattern from `motion.json` through a feature or their animation library with the captured values (`references/motion.md`). **Build every size**: read `motion-by-width.json`; when motion differs by size, implement each variant (a desktop stagger that becomes a phone carousel, sticky only above a width). Respect `prefers-reduced-motion`.
 - Multi-page sites: shell once in the layout; one route + screen per page; shared sections become module components; dynamic pages read typed data by param and prerender their params.
-- 3D: mount `SceneCanvas` where the original canvas sat, then port motion and materials by hand following `references/scene.md`. Keep sound off until the visitor turns it on.
+- 3D: same as above. Code questions (loaders, materials, shaders, post-processing, React Three Fiber): `references/threejs/`.
 - Delete template placeholders (`WelcomeSection`) once the real sections exist.
 
 Bundle recovery (React/Vue/Svelte output, data, hidden UI, animations): `references/recovery.md`. How Vite builds affect what you see: `references/vite-build.md`.
@@ -213,6 +214,7 @@ Tell the user: the mode, what was built and where (files added and files changed
 - **Another owner's identity stays theirs.** For sites the user doesn't own: no logos, brand names, copy, illustrations, photos, product screenshots, testimonials, 3D models or sounds in the result; use the user's own or marked placeholders. Never recreate login, payment or identity pages that imitate another service, and never publish anything as the original brand. Rebuild mode is for sites the user owns or has permission to copy.
 - **The user's project is theirs.** Edit existing files only as the approved plan says; ask before new dependencies, refactors, config changes or deletes. Run their checks after changes.
 - Never ship the original minified JS bundles. Copy only static assets, media and CSS the result uses (rebuild mode), or none of the original's assets (adapt mode for sites they don't own).
+- **3D comes from evidence.** Every object, environment piece, effect and camera move in a rebuilt scene points at something in the capture (`SCENE.md`). A stand-in for a captured model, or an environment that isn't in the capture, is never presented as the original: use it only with the user's agreement, name it a placeholder, and list what you could not reproduce.
 - Models, textures, environment maps and sounds from a captured site stay in `.sitewright/capture/scene/` and the git-ignored `public/reference/` for local reference; never commit or publish them.
 - No analytics, trackers, remote scripts or calls to the original site's APIs; mock forms and data locally.
 - No `git` operations unless the user asks. Keep secrets out of `ARCHITECTURE.md`, tests and reports.
@@ -224,11 +226,11 @@ All in `scripts/` beside this file; run them from the project root. Each prints 
 | Script | Purpose |
 |---|---|
 | `scan-project.mjs` | Read the user's project: state, framework, styling, UI kit, tokens, fonts, aliases, folders, components, where new code goes. |
-| `capture.mjs <url…> [--section q] [--motion-widths auto] [--crawl N]` | Scroll-aware render capture: screenshots, sections and crops, frames and motion at each of the site's breakpoints, DOM, trees, media, 3D scene and sound, stack, assets, source maps. |
+| `capture.mjs <url…> [--section q] [--motion-widths auto] [--crawl N] [--headed]` | Scroll-aware render capture: screenshots, sections and crops, frames and motion at each of the site's breakpoints, DOM, trees, media, 3D scene and sound, stack, assets, source maps. |
 | `mirror.mjs <url…>` · `mirror.mjs serve` | Save original same-origin files; serve them locally. |
 | `inventory.mjs` | Evidence report and the `SECTIONS.md` pick list. |
 | `scaffold.mjs --target <t> [--mode adapt\|rebuild] [--out dir] [--no-scene]` | New project for `next`, `react-vite`, `vue-vite` or `sveltekit`. Not for existing projects. |
 | `verify.mjs [--app dir] [--url u] [--paths 1=/] [--mode m]` | Their checks + build + every screen size: motion vs capture, sideways scrolling, contrast, tap targets, text alternatives, pixel diff. |
 | `check-architecture.mjs` (copied into new apps; `npm run check:arch`) | Layer direction, barrels, no cross-screen/module/feature imports. |
 
-References: `references/adapt.md` (modes, the loop, checkpoints, fitting their codebase), `references/design-guide.md` (keep/change/drop, brand brief, token mapping, checklist), `references/architecture.md` (layers for new projects), `references/motion.md` (scroll and animation recovery), `references/scene.md` (3D scenes and sound), `references/recovery.md` (reading captures and bundles), `references/testing.md` (tests and verification), `references/vite-build.md` (build output model), `references/frameworks/next.md`, `references/frameworks/react-vite.md`, `references/frameworks/vue-vite.md`, `references/frameworks/sveltekit.md`.
+References: `references/adapt.md` (modes, the loop, checkpoints, fitting their codebase), `references/design-guide.md` (keep/change/drop, brand brief, token mapping, checklist), `references/architecture.md` (layers for new projects), `references/motion.md` (scroll and animation recovery), `references/scene.md` (3D scenes and sound: the rules, the step-by-step port), `references/threejs/` (three.js and React Three Fiber API, from CloudAI-X's threejs-skills, MIT), `references/recovery.md` (reading captures and bundles), `references/testing.md` (tests and verification), `references/vite-build.md` (build output model), `references/frameworks/next.md`, `references/frameworks/react-vite.md`, `references/frameworks/vue-vite.md`, `references/frameworks/sveltekit.md`.

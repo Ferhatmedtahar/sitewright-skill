@@ -142,12 +142,25 @@ When a page draws with WebGL, the capture waits for the scene to start and recor
 - the 3D models, textures, environment maps and sound files the page downloads
 - which sounds play, and whether they start on load, on a click or on scroll. It presses a sound on/off button if the page has one.
 
-The scaffold then adds `features/scene` to your app: a `SceneCanvas` component (React Three Fiber for Next.js and React, plain three.js for Vue and SvelteKit) set up with the captured camera, lights and shapes, and a `SoundToggle` that keeps sound off until the visitor clicks it. `.sitewright/CAPTURE_NOTES.md` lists what it could not match, so you know what to finish by hand.
+- the screen effects the site's code names, such as bloom, lens flare, colour fringes, grain and depth of field
+
+`inventory.mjs` then writes `.sitewright/SCENE.md`, a worksheet with all of this per scene and a table the agent fills in before writing any scene code: one row for each thing a visitor sees (the character, the tunnel around it, the particles, the glow), what in the capture it comes from, and how it will be rebuilt.
+
+The scaffold adds `features/scene` to your app: a `SceneCanvas` component (React Three Fiber for Next.js and React, plain three.js for Vue and SvelteKit) set up with the captured camera, lights and shapes, and a `SoundToggle` that keeps sound off until the visitor clicks it.
+
+The agent then follows the rules in [`references/scene.md`](skills/sitewright/references/scene.md), written after an early test where an agent swapped a detailed astronaut for a figure made of boxes and dropped the glowing tunnel behind it:
+
+- The capture is the only source of truth. Every object, wall, particle, light, effect and camera move points at something the capture recorded.
+- A captured model is never replaced by shapes the agent made up. A stand-in is used only if you agree, is named a placeholder in the code, and is listed in the report.
+- The port goes step by step (camera, main objects, environment, light, effects, motion), with a side-by-side check against the original's screenshots after each step and at every screen size.
+- Anything it could not reproduce is listed in the report instead of invented.
+
+For the code itself, the skill includes the [threejs-skills](https://github.com/CloudAI-X/threejs-skills) by CloudAI-X (MIT, in `references/threejs/`): the current three.js and React Three Fiber API for loaders, materials, lighting, shaders, post-processing, animation and performance.
 
 Limits:
 
-- It is an approximation. Custom shaders, post-processing (glow, blur), physics and animation tied to scrolling or the mouse are not copied. The camera and shapes are where they were at the top of the page.
-- The headless browser renders 3D without a graphics card. Heavy scenes, or loaders that wait for every file, can stay blank. The capture says so in `webgl.json`, and you can retry with a longer `--scene-wait` or on a machine with a GPU.
+- Custom shaders, post-processing, physics and animation tied to scrolling or the mouse are not copied automatically. The agent rebuilds them by hand from the evidence and the screenshots, and says which settings it matched by eye.
+- The headless browser renders 3D without a graphics card. Heavy scenes, or loaders that wait for every file, can stay blank, and then nothing real was captured. The capture says so, and `--headed --scene-wait 60000` reruns it in a visible browser window that uses your graphics card.
 - Sites with their own WebGL engine, or another engine such as Babylon.js or PlayCanvas, are detected but get a plain three.js starting point.
 - **The downloaded models, textures and sounds belong to the site's owner.** They stay in `.sitewright/` and in `public/reference/`, which the scaffold adds to your `.gitignore`. Use them only as a local reference while you rebuild, and replace them with your own files (the paths are in `features/scene/scene.config.ts`) before you publish anything.
 
@@ -188,7 +201,7 @@ node $SKILL/scripts/verify.mjs                                     # static buil
 node $SKILL/scripts/verify.mjs --url http://localhost:3000 --paths 1=/   # a server you started
 ```
 
-Capture options: `--section` takes a CSS selector, `text:<heading>` or `band:N` from `sections.json`, `--motion-widths auto` (default: one width per layout in the site's CSS, at most six) or a list like `390,1024,1440` or `none`, `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos, images, models and sounds, `--reduced-motion` adds a screenshot with animations turned off, `--no-3d` skips the 3D pass, `--scene-wait 30000` gives a slow 3D scene more time to start, `--no-sound-toggle` leaves sound buttons alone. Scaffold option: `--no-scene` skips the 3D component and sound button.
+Capture options: `--section` takes a CSS selector, `text:<heading>` or `band:N` from `sections.json`, `--motion-widths auto` (default: one width per layout in the site's CSS, at most six) or a list like `390,1024,1440` or `none`, `--crawl N` follows links on the same site up to N pages, `--no-frames` skips scroll screenshots, `--no-media` skips downloading videos, images, models and sounds, `--reduced-motion` adds a screenshot with animations turned off, `--no-3d` skips the 3D pass, `--scene-wait 30000` gives a slow 3D scene more time to start, `--headed` renders 3D with your graphics card in a visible browser window, `--no-sound-toggle` leaves sound buttons alone. Scaffold option: `--no-scene` skips the 3D component and sound button.
 
 ## Questions
 
@@ -200,6 +213,9 @@ No. By default it adapts: you pick the sections and ideas you want, and it rebui
 
 **Does it work with my existing project?**
 Yes. It scans it first and builds into your folders with your components, styling and animation library. It shows you which of your files will change and waits for your yes.
+
+**Where does the three.js guidance come from?**
+`references/scene.md` (what to build from a captured scene, and in what order) is written for sitewright. `references/threejs/` is a copy of [threejs-skills](https://github.com/CloudAI-X/threejs-skills) by CloudAI-X, under its MIT licence (kept in that folder), for how to write current three.js and React Three Fiber code. Other good 3D skills you can install alongside: [three-agent-skills](https://github.com/emalorenzo/three-agent-skills) by emalorenzo (more than 100 best-practice rules for three.js and React Three Fiber).
 
 **Does it use more tokens than a screenshot?**
 Yes, because the agent reads real data instead of guessing. You can limit it to one section.
@@ -220,6 +236,7 @@ skills/sitewright/          the skill
 ├── SKILL.md                when to use it and the full workflow
 ├── scripts/                scan-project, capture, mirror, inventory, scaffold, verify, check-architecture
 ├── references/             guides: adapt, design guide, architecture, motion, 3D and sound, recovery, testing, one per framework
+│   └── threejs/            three.js and React Three Fiber API (CloudAI-X threejs-skills, MIT)
 ├── assets/templates/       starter projects: next, react-vite, vue-vite, sveltekit
 └── assets/scene/           the 3D component and sound button added when a page has them
 site/                       a one-page site that presents the project, with a before/after showcase (Vite)
@@ -255,4 +272,4 @@ Logo, colors, fonts and animation rules: [`docs/brand/DESIGN.md`](docs/brand/DES
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). `skills/sitewright/references/threejs/` is MIT too, copyright CloudAI-X, with its own [LICENSE](skills/sitewright/references/threejs/LICENSE).
